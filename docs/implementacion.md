@@ -230,6 +230,9 @@ Salvaguardas, ninguna depende de que el prompt se cumpla (defensa en profundidad
    `queries_ok` en el estado y rechaza estructuralmente un `SubmitFinalAnswer` sin al menos
    una consulta SQL ejecutada con éxito. Se agregó tras probar el consumo real desde la UI
    (ver §10): `gpt-4o-mini` a veces respondía con un dato inventado en el primer turno.
+5. **Tool-calling en H200/qwen**: `query_gen` usa `tool_choice=required` con **una** tool
+   por turno (`ProponerConsultaSQL` → luego `SubmitFinalAnswer`). `correct_query` limpia
+   fences markdown y descarta reescrituras a tablas inventadas (`clientes`/`usuarios`).
 
 `AGENT_DB_URI` (BD de negocio, distinta de `DATABASE_URL`), `SQL_AGENT_KG_PATH` (grafo de
 conocimiento del esquema anti-alucinación) y `MAX_SQL_AGENT_ITERACIONES` en `.env` (ver §8).
@@ -450,6 +453,11 @@ pytest tests/test_sql_validator.py tests/test_sql_agent_graph.py tests/test_sql_
 # Smoke API (requiere MySQL + .env)
 python scripts/run_test_pipeline.py
 
+# Módulos reales ModulosDocumentacion/ (VPN H200; una cuenta por carpeta)
+LLM_PROFILE=vllm_usfq python scripts/smoke_vllm_usfq.py
+LLM_PROFILE=vllm_usfq python scripts/evaluar_modulos_documentacion_usfq.py
+pytest tests/test_modulos_documentacion.py -q
+
 # Calidad con LLM real y juez externo (ver arquitectura.md §5.5)
 python scripts/evaluar.py --conjunto prueba
 ```
@@ -461,6 +469,19 @@ python scripts/evaluar.py --conjunto prueba
 | `test_rag_vectores`, `test_memoria` | Chroma (aislamiento por usuario, sincronización), memoria de casos y manual de reglas |
 | `test_agentes_base`, `test_cli_legado` | `create_agent` + middleware, límite de iteraciones, CLI y API legado |
 | `test_evaluacion`, `test_front_ui` | Corrida de evaluación, juez, entrenamiento; progreso y pasos del front |
+| `test_modulos_documentacion` | Inventario de carpetas/PDF, preguntas por módulo, contrato del script USFQ |
+
+### 10.2 Campaña módulos USFQ + pitfall de embeddings
+
+Documentación y métricas:
+[evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md).
+
+**Pitfall:** indexar con `bge-m3` (perfil `vllm_usfq`) y servir la API con
+`cloud_openai` deja la colección activa `kb_text-embedding-3-small` **vacía** para ese
+usuario → cobertura `sem=0.00` → `fuera_contexto` aunque `GET /knowledge/chunks` liste
+filas MySQL. Solución: alinear `LLM_PROFILE` con el modelo de indexación; opcional
+`python scripts/reindex_chroma.py`. Si Docker ocupa `:8000`/`:8501` con otro perfil,
+detener esos contenedores antes del arranque local.
 
 Postman: [`postman/Asistente-IA-Educacion.postman_collection.json`](../postman/Asistente-IA-Educacion.postman_collection.json)  
 (puede incluir rutas legado `/api/v1/*`; para JWT usar Swagger `/docs` o Streamlit).
@@ -509,6 +530,10 @@ python scripts/review_agents_pipeline.py --write-doc
   [costo-computacional-embeddings-contabilidadFinaciera.md](costo-computacional-embeddings-contabilidadFinaciera.md).
 - Revisión de agentes: `scripts/review_agents_pipeline.py` →
   [revision-implementacion-agentes.md](revision-implementacion-agentes.md).
+- Módulos `ModulosDocumentacion/` (Emprendimiento/Legal/Liderazgo): campaña H200 en
+  [evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md).
+  El perfil de la API debe coincidir con el embedding de indexación.
+- Tutor en USFQ: solo `buscar_apuntes` (ver [arquitectura.md](arquitectura.md) §6.4).
 - Examen aprobado se guarda en memoria LTM y en la memoria de casos (Chroma, pistas de
   estilo para exámenes parecidos); no se indexa automáticamente como documento de la
   KB en el índice `examenes` (eso sigue haciéndose subiéndolo en Conocimiento).
@@ -534,6 +559,7 @@ python scripts/review_agents_pipeline.py --write-doc
 | RAG MySQL multi-índice + Chroma | `src/ingestion/mysql_pipeline.py`, `src/rag/mysql_store.py`, `src/rag/kb_vectores.py` |
 | Memoria de casos y manual de reglas | `src/memory/casos.py`, `src/memory/reglas.py` |
 | Evaluación y entrenamiento | `eval/`, `src/evaluation/`, `scripts/evaluar.py`, `scripts/entrenar_reglas.py` |
+| Campaña módulos USFQ | `scripts/evaluar_modulos_documentacion_usfq.py`, `ModulosDocumentacion/` |
 | Model registry | `src/llm/registry.py` |
 | Human-in-the-loop | nodo `aprobacion_docente` + `POST /requests/{id}/approve` |
 | Cliente UI | `app_streamlit/` |

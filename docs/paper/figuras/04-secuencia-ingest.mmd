@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as FastAPI Knowledge
+    participant Pipe as mysql_pipeline
+    participant Emb as Embeddings
+    participant DB as MySQL
+    participant CH as Chroma
+
+    C->>API: POST /knowledge/.../documents JWT
+    API->>DB: INSERT documents pending
+    API-->>C: 201 DocumentOut
+    C->>API: POST /knowledge/ingest JWT
+    loop cada documento pending
+        API->>Pipe: indexar_documento
+        Pipe->>Pipe: split chunks
+        Pipe->>Emb: embed_documents
+        Emb-->>Pipe: vectores
+        Pipe->>DB: INSERT chunks + embeddings
+        Pipe->>CH: upsert vectores user_id
+        Pipe->>DB: status indexed
+    end
+    API-->>C: 200 procesados

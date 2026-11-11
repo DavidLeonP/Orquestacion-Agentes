@@ -1,0 +1,9 @@
+flowchart LR
+    EG[exam_generator] --> V{validar}
+    V -->|reglas fallan| R[reflexionar]
+    V -->|reglas OK| RA[Rubric Agent]
+    RA -->|rechaza| R
+    R -->|reparar| EG
+    R -->|regenerar| EG
+    RA -->|aprueba| H[aprobacion_docente]
+    V -.->|MAX_INTENTOS| H

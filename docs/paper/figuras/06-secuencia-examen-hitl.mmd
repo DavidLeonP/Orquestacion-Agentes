@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    participant D as Docente
+    participant API as FastAPI
+    participant Orq as Orquestador
+    participant EG as ExamGenerator
+    participant RA as RubricAgent
+    participant RAG as RAG
+    participant DB as MySQL
+
+    D->>API: POST /requests genera examen
+    API-->>D: 202
+    API->>Orq: background
+    Orq->>EG: generar
+    EG->>RAG: apuntes + examenes + rubricas
+    EG-->>Orq: borrador
+    Orq->>Orq: verificar_examen
+    opt reglas OK
+        Orq->>RA: validar
+        RA-->>Orq: veredicto
+    end
+    alt rechazado
+        Orq->>Orq: reflexionar
+        Orq->>EG: reparar o regenerar
+    end
+    Orq-->>API: interrupt HITL
+    API->>DB: waiting_approval
+    D->>API: POST /approve si
+    API->>Orq: resume
+    Orq-->>API: respuesta_final

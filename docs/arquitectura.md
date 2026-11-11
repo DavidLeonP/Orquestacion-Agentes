@@ -324,9 +324,14 @@ sobreajuste.
 
 ### 6.4 Tutor Agent
 
-- **Rol**: explica al alumnado con la KB del usuario y el perfil.
-- **Tools**: `buscar_apuntes`, `buscar_curriculo`.
-- **Salvaguardas**: no resuelve exámenes activos.
+- **Rol**: explica al alumnado (o al docente consultando su propia guía) con la KB del
+  usuario.
+- **Tools**: solo `buscar_apuntes` (en despliegue USFQ/qwen; `buscar_curriculo` vacío
+  desplazaba al modelo y el after-agent descartaba la respuesta).
+- **Sesión docente**: si `alumno_id` es `anonimo`, el orquestador **no** envuelve la
+  petición como “Petición del alumno” (evita confusión de tools en LLM locales).
+- **Salvaguardas**: no resuelve exámenes activos; grounding vía middleware + citas
+  `Fuentes consultadas` / `[fuente: …]`.
 
 ### 6.5 SQL Agent
 
@@ -337,6 +342,11 @@ sobreajuste.
   con loop de autocorrección `query_gen ↔ correct_query ↔ execute_query` acotado por
   `MAX_SQL_AGENT_ITERACIONES`.
 - **Acceso**: restringido a `rol == "docente"` (datos institucionales, no de un alumno).
+- **LLM locales (Ollama/qwen)**: `query_gen` expone **una sola tool por turno** con
+  `tool_choice=required` — `ProponerConsultaSQL` hasta tener evidencia, luego solo
+  `SubmitFinalAnswer`. Con ambas tools a la vez, qwen a menudo devolvía prosa sin
+  tool-calls. `correct_query` limpia fences markdown y, si el LLM sustituye la query por
+  un ejemplo genérico (`clientes`/`usuarios`), cae al SQL original validado.
 - **Salvaguardas (defensa en profundidad, ninguna depende del prompt)**:
   1. Validación **AST** de la consulta (`sql_validator.py`, `sqlglot`): solo `SELECT`,
      ningún nodo DML/DDL (ni anidado en CTE/subquery), sin `schema.tabla`, tablas
@@ -346,14 +356,8 @@ sobreajuste.
      tablas justo antes de tocar la BD, sin confiar en el wrapper que la invocó.
   4. `tenant` (= `user_id` del docente) obligatorio en cada capa; nunca se ejecuta SQL sin
      un dueño explícito.
-  5. **Gate de grounding** (`exigir_consulta`, nodo del grafo): descubierto probando el
-     consumo real desde la UI — `gpt-4o-mini` a veces invoca `SubmitFinalAnswer` en el
-     primer turno con un dato inventado, saltándose la regla del prompt. El grafo lleva
-     la cuenta de `queries_ok` (consultas exitosas) en el estado y rechaza estructuralmente
-     cualquier respuesta final con `queries_ok == 0`. Para eliminar la ambigüedad de fondo
-     (el modelo debía "adivinar" que sin querer llamar a la única tool debía devolver texto
-     plano), `query_gen` tiene una segunda tool explícita, `ProponerConsultaSQL`, en vez de
-     depender de esa convención implícita.
+  5. **Gate de grounding** (`exigir_consulta`, nodo del grafo): el grafo cuenta
+     `queries_ok` y rechaza `SubmitFinalAnswer` con `queries_ok == 0`.
 - **Endpoints**: `POST/GET /sql-queries`, `GET /sql-queries/{id}`, `GET /sql-queries/{id}/events`
   (mismo patrón async + trazabilidad nodo a nodo que `/requests`).
 
@@ -426,7 +430,11 @@ sequenceDiagram
 Prioridad de resolución: argumento > env (`LLM_MODEL`, …) > perfil. vLLM usa
 `LLM_BASE_URL` y `EMBEDDING_BASE_URL` separadas; Ollama usa `OLLAMA_BASE_URL`.
 La búsqueda semántica solo compara embeddings del modelo activo; se pueden almacenar
-varios modelos en MySQL sin mezclarlos en cosine.
+varios modelos en MySQL sin mezclarlos en cosine. **Operación:** si indexaste con
+`bge-m3` (`vllm_usfq`) y sirves con `cloud_openai`, Chroma usa otra colección
+(`kb_text-embedding-3-small`) y la cobertura puede dar `sem=0.00` aunque haya chunks
+en MySQL — alinea `LLM_PROFILE` con el modelo de indexación (detalle en
+[evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md)).
 
 `GET /health` expone la selección activa vía `describe_llm()`.
 
@@ -462,5 +470,7 @@ python scripts/review_agents_pipeline.py --write-doc   # agentes + fuera_context
 - [diagramas-secuencia.md](diagramas-secuencia.md) — auth, ingest, medios, tutoría, examen HITL, consulta SQL, aislamiento
 - [c4/](c4/) — arquitectura C4 (contexto, contenedores, componentes, código)
 - [costo-computacional-embeddings-contabilidadFinaciera.md](costo-computacional-embeddings-contabilidadFinaciera.md) — métricas OpenAI vs USFQ
+- [evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md) — Emprendimiento/Legal/Liderazgo en H200
+- [paper/main.tex](paper/main.tex) · [paper/figuras/](paper/figuras/) — titulación + diagramas PNG
 - [revision-implementacion-agentes.md](revision-implementacion-agentes.md) — salida del pipeline de revisión
 

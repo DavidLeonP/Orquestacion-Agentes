@@ -7,3 +7,12 @@ storage/
 docs/_pipeline_run_raw.json
 .DS_Store
 contabilidadFinaciera/
+
+# Medios pesados (no versionar)
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# PDF >100MB (límite GitHub)
+ModulosDocumentacion/Legal/

@@ -18,6 +18,8 @@ Documentación:
 - [docs/c4/](docs/c4/) — modelo C4
 - [docs/resultados-pipeline.md](docs/resultados-pipeline.md) — pipeline JWT E2E (última corrida)
 - [docs/revision-implementacion-agentes.md](docs/revision-implementacion-agentes.md) — revisión agentes + fuera_contexto
+- [docs/evaluacion-modulos-documentacion-usfq.md](docs/evaluacion-modulos-documentacion-usfq.md) — Emprendimiento/Legal/Liderazgo (H200)
+- [docs/paper/main.tex](docs/paper/main.tex) — trabajo de titulación + [figuras](docs/paper/figuras/)
 - [docs/README.md](docs/README.md) — índice de docs
 
 ## Estructura
@@ -39,8 +41,10 @@ eval/                  Conjuntos prueba / entrenamiento / reservado
 app_streamlit/         UI Streamlit (cliente HTTP de la API)
 docs/                  Arquitectura, implementación, C4, secuencias
 main.py                CLI de demostración (legado)
+ModulosDocumentacion/  Guías PDF por módulo (Emprendimiento, Legal, Liderazgo, Finanzas)
 scripts/               init_db, seed_demo_kb, run_test_pipeline, remote.sh,
-                       reindex_chroma, evaluar, entrenar_reglas
+                       reindex_chroma, evaluar, entrenar_reglas,
+                       evaluar_modulos_documentacion_usfq, smoke_vllm_usfq
 ```
 
 ## Puesta en marcha (recomendado)
@@ -84,12 +88,17 @@ python scripts/run_test_pipeline.py --write-doc       # JWT: ingest + tutor + Gu
 python scripts/review_agents_pipeline.py --write-doc  # módulo indexado + agentes + fuera_contexto
 python scripts/generar_sintetica_academica.py && python scripts/migrar_sintetica_academica.py
 python scripts/run_sql_agent_pipeline.py --write-doc  # SQL Agent + KG esquema + top-10/paralelo
+LLM_PROFILE=vllm_usfq python scripts/evaluar_modulos_documentacion_usfq.py
 ```
 
 Salida en [docs/resultados-pipeline.md](docs/resultados-pipeline.md),
-[docs/revision-implementacion-agentes.md](docs/revision-implementacion-agentes.md) y
-[docs/resultados-sql-agent-pipeline.md](docs/resultados-sql-agent-pipeline.md).
+[docs/revision-implementacion-agentes.md](docs/revision-implementacion-agentes.md),
+[docs/resultados-sql-agent-pipeline.md](docs/resultados-sql-agent-pipeline.md) y
+[docs/evaluacion-modulos-documentacion-usfq.md](docs/evaluacion-modulos-documentacion-usfq.md).
 BD sintética: [data/sintetica_academica/](data/sintetica_academica/).
+
+Cuentas de módulos (password `modulo1234`):
+`emprendimiento@instituto.local`, `legal@instituto.local`, `liderazgo@instituto.local`.
 
 ### Evaluación y aprendizaje
 
@@ -174,6 +183,11 @@ Overrides: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `EMBEDDING_PROVIDER`,
 `EMBEDDING_MODEL`, `EMBEDDING_BASE_URL`, `OPENAI_COMPAT_API_KEY`, `OLLAMA_BASE_URL`.
 Los agentes y contratos Pydantic no cambian al cambiar de modelo.  
 Embeddings de distintos modelos pueden coexistir: MySQL guarda cada vector con su modelo y Chroma usa una colección por modelo (`kb_<modelo>`), que el retriever rellena solo desde MySQL. Si cambias de embedding, reprocesa la KB para vectores del nuevo modelo (BM25 sigue disponible).
+
+**Atención:** la API debe usar el **mismo** `LLM_PROFILE` / modelo de embedding con el que
+se indexó. Ejemplo: módulos USFQ indexados con `bge-m3` → servir con `vllm_usfq`. Si la UI
+muestra `cloud_openai` / `text-embedding-3-small`, la cobertura fallará (`sem=0`) aunque
+haya chunks en MySQL. Comprueba con `curl http://127.0.0.1:8000/health`.
 
 ## Flujo de un examen
 

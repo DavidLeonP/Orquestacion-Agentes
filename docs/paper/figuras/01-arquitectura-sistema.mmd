@@ -1,0 +1,43 @@
+flowchart TB
+    ST[Streamlit UI] --> API[FastAPI + JWT]
+    Cliente[Postman / scripts] --> API
+    API --> Auth[Auth Users]
+    API --> Know[Knowledge Ingest]
+    API --> Req[Requests Orquestador]
+    API --> Hitl[Approve HITL]
+    API --> SqlQ[SQL Queries]
+    Auth --> MySQL[(MySQL metadatos)]
+    Know --> MySQL
+    Req --> MySQL
+    Hitl --> MySQL
+    SqlQ --> MySQL
+    Req --> Orq[Orquestador LangGraph]
+    Orq --> Cov[Guardrail cobertura KB]
+    Cov -->|insuficiente| FC[fuera_contexto]
+    Cov -->|ok| CA[Curriculum]
+    Cov -->|ok| EG[ExamGenerator]
+    Cov -->|ok| RA[Rubric]
+    Cov -->|ok| TA[Tutor]
+    SqlQ --> SQL[SQL Agent LangGraph]
+    SQL --> BizDB[(BD negocio)]
+    subgraph conocimiento [Capa conocimiento por usuario]
+        Docs[documents]
+        Chunks[chunks]
+        Emb[chunk_embeddings]
+        Hibrida[BM25 + Chroma HNSW + RRF]
+    end
+    CA --> Hibrida
+    EG --> Hibrida
+    RA --> Hibrida
+    TA --> Hibrida
+    Cov --> Hibrida
+    Hibrida --> Docs
+    Hibrida --> Chunks
+    Hibrida --> Emb
+    Docs --> MySQL
+    Chunks --> MySQL
+    Emb --> MySQL
+    Orq --> Mem[Memoria MySQL]
+    Orq --> Registry[Model registry]
+    Know --> Registry
+    Registry --> LLM[OpenAI / H200 USFQ]

@@ -292,8 +292,13 @@ def construir_grafo(checkpointer: Any = None, memory_backend: Any = None):
         }
 
     def nodo_tutor(estado: EstadoOrquestador) -> dict:
-        perfil = store.perfil_de_alumno(estado.get("alumno_id", "anonimo"))
-        peticion = f"{perfil}\n\nPetición del alumno:\n{estado['peticion']}"
+        # Docentes / sesión sin alumno: no envolver como "Petición del alumno"
+        # (confunde al LLM local y favorece buscar_curriculo vacío).
+        alumno_id = (estado.get("alumno_id") or "anonimo").strip() or "anonimo"
+        peticion = estado["peticion"]
+        if alumno_id != "anonimo":
+            perfil = store.perfil_de_alumno(alumno_id)
+            peticion = f"{perfil}\n\nPetición del alumno:\n{peticion}"
         return {
             "borrador": ejecutar_agente(agentes["tutor"], peticion, "tutor"),
         }

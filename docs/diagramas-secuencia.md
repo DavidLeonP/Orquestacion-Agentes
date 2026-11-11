@@ -6,6 +6,8 @@ El cliente de referencia es **Streamlit** (`app_streamlit/`), que solo dispara e
 llamadas HTTP; también aplican a Postman/scripts.
 
 Complementa [arquitectura.md](arquitectura.md) y el modelo C4 en [c4/](c4/).
+PNG exportados para el paper: [paper/figuras/](paper/figuras/) (arquitectura, RAG,
+Reflexion, ingest, tutor, examen HITL, SQL Agent).
 
 ## 1. Autenticación (registro y login)
 

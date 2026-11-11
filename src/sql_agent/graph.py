@@ -38,6 +38,7 @@ from src.memory import clarificaciones_sql as memoria_sql
 from src.sql_agent.database import get_sql_database
 from src.sql_agent.knowledge_graph import system_prompt_query_gen
 from src.sql_agent.prompts import QUERY_CHECK_SYSTEM, QUERY_GEN_SYSTEM
+from src.sql_agent.sql_validator import validar_query
 from src.sql_agent.reflexion import (
     bloque_memoria,
     extraer_peticion,
@@ -61,6 +62,29 @@ from src.sql_agent.tools import (
 RECURSION_LIMIT = 2 * MAX_SQL_AGENT_ITERACIONES + 15
 
 
+def _limpiar_sql_llm(texto: str) -> str:
+    """Quita fences markdown y prosa; deja la sentencia SQL."""
+    raw = (texto or "").strip()
+    if not raw:
+        return ""
+    if "```" in raw:
+        partes = raw.split("```")
+        # ```sql\nSELECT...\n``` → bloque interno
+        for bloque in partes[1::2]:
+            b = bloque.strip()
+            if b.lower().startswith("sql"):
+                b = b[3:].lstrip("\n").strip()
+            if b:
+                return b
+    # Si el modelo añadió prosa, quedarse con la primera línea SELECT/WITH/…
+    lineas = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if lineas and not lineas[0].upper().startswith(("SELECT", "WITH", "(")):
+        for i, ln in enumerate(lineas):
+            if ln.upper().startswith(("SELECT", "WITH")):
+                return "\n".join(lineas[i:])
+    return raw
+
+
 def construir_grafo(
     tenant: str,
     agent_db_uri: str | None = None,
@@ -82,7 +106,14 @@ def construir_grafo(
     schema_tool = tools["get_schema_tool"]
     db_query_tool = tools["db_query_tool"]
 
-    query_gen_llm = llm.bind_tools([SubmitFinalAnswer, ProponerConsultaSQL])
+    # Con historial largo, Ollama/qwen falla si se exponen ambas tools a la vez
+    # (tool_choice=any → sin tool_calls). Un tool + required es fiable.
+    query_gen_propose_llm = llm.bind_tools(
+        [ProponerConsultaSQL], tool_choice="required"
+    )
+    query_gen_submit_llm = llm.bind_tools(
+        [SubmitFinalAnswer], tool_choice="required"
+    )
     model_get_schema_llm = llm.bind_tools([schema_tool])
 
     def primer_llamado(state: State) -> dict:
@@ -126,7 +157,8 @@ def construir_grafo(
         retry_count = state.get("retry_count", 0)
         queries_ok = state.get("queries_ok", 0)
         contenido = getattr(ultimo, "content", None)
-        if isinstance(contenido, str) and contenido.startswith("Error:"):
+        error_sql = isinstance(contenido, str) and contenido.startswith("Error:")
+        if error_sql:
             retry_count += 1
         elif isinstance(ultimo, ToolMessage) and getattr(ultimo, "name", None) == "db_query_tool":
             queries_ok += 1
@@ -134,9 +166,42 @@ def construir_grafo(
             list(state.get("clarificaciones") or []),
             list(state.get("lecciones") or []),
         )
-        mensaje = query_gen_llm.invoke(
+        if queries_ok >= 1 and not error_sql:
+            llm_turno = query_gen_submit_llm
+            sistema += (
+                "\n\nYa tienes un resultado verificado de db_query_tool. "
+                "Invoca SubmitFinalAnswer con la respuesta en español."
+            )
+        else:
+            llm_turno = query_gen_propose_llm
+        mensaje = llm_turno.invoke(
             [{"role": "system", "content": sistema}, *state["messages"]]
         )
+        tool_calls = getattr(mensaje, "tool_calls", None) or []
+        if not tool_calls:
+            retry_count += 1
+            texto = (getattr(mensaje, "content", None) or "").strip()
+            if queries_ok >= 1 and texto:
+                if texto.lower().startswith("submitfinalanswer"):
+                    texto = texto.split(":", 1)[-1].strip()
+                mensaje = AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "name": "SubmitFinalAnswer",
+                            "args": {"final_answer": texto},
+                            "id": f"tool_submit_texto_{len(state['messages'])}",
+                            "type": "tool_call",
+                        }
+                    ],
+                )
+            else:
+                mensaje = AIMessage(
+                    content=(
+                        "Error: debes invocar ProponerConsultaSQL con un SELECT del "
+                        "esquema académico (calificaciones, matriculas, ofertas…)."
+                    )
+                )
         return {"messages": [mensaje], "retry_count": retry_count, "queries_ok": queries_ok}
 
     def exigir_consulta(state: State) -> dict:
@@ -160,13 +225,50 @@ def construir_grafo(
         ultimo = state["messages"][-1]
         tool_calls = getattr(ultimo, "tool_calls", None) or []
         propuesta = next((tc for tc in tool_calls if tc.get("name") == "ProponerConsultaSQL"), None)
-        ultima_query = propuesta["args"].get("query", "") if propuesta else ultimo.content
+        ultima_query = propuesta["args"].get("query", "") if propuesta else (ultimo.content or "")
+        if isinstance(ultima_query, str):
+            cabeza = ultima_query.lstrip().upper()
+            if not cabeza.startswith(("SELECT", "WITH", "(")):
+                # Contenido no-SQL (prosa del LLM): no “corregir” ni ejecutar.
+                return {
+                    "messages": [
+                        ToolMessage(
+                            content=(
+                                "Error: se esperaba ProponerConsultaSQL con un SELECT. "
+                                "No envíes prosa ni ejemplos genéricos; propón SQL del "
+                                "esquema listado (calificaciones, matriculas, ofertas…)."
+                            ),
+                            tool_call_id=tc["id"],
+                        )
+                        for tc in tool_calls
+                    ]
+                    or [
+                        AIMessage(
+                            content=(
+                                "Error: falta ProponerConsultaSQL con un SELECT válido "
+                                "sobre el esquema académico."
+                            )
+                        )
+                    ],
+                    "retry_count": state.get("retry_count", 0) + 1,
+                }
         revisada = llm.invoke(
             [
                 {"role": "system", "content": QUERY_CHECK_SYSTEM},
                 {"role": "user", "content": ultima_query},
             ]
         )
+        # LLMs locales a veces sustituyen la query por un ejemplo del prompt
+        # (usuarios/UNION) o la envuelven en ```sql. Validar y caer al original.
+        tablas = set(db.get_usable_table_names())
+        candidata = _limpiar_sql_llm(getattr(revisada, "content", "") or "")
+        original = _limpiar_sql_llm(ultima_query if isinstance(ultima_query, str) else str(ultima_query))
+        sql_final = candidata
+        if not candidata or not validar_query(candidata, tablas).valido:
+            if original and validar_query(original, tablas).valido:
+                sql_final = original
+            elif original:
+                sql_final = original
         nuevos_mensajes: list = [
             ToolMessage(
                 content="Consulta recibida, revisando antes de ejecutar."
@@ -182,7 +284,7 @@ def construir_grafo(
                 tool_calls=[
                     {
                         "name": "db_query_tool",
-                        "args": {"query": revisada.content},
+                        "args": {"query": sql_final},
                         "id": f"corrected_{len(state['messages'])}",
                     }
                 ],
@@ -430,6 +532,9 @@ def construir_grafo(
         if "ProponerConsultaSQL" in nombres:
             return "correct_query"
         if isinstance(last_message.content, str) and last_message.content.startswith("Error:"):
+            return "query_gen"
+        # Sin tool_call: no asumir que el content es SQL (qwen responde en prosa).
+        if not tool_calls:
             return "query_gen"
         return "correct_query"
 

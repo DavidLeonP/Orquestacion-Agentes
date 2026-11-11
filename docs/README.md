@@ -11,10 +11,13 @@
 | [resultados-sql-agent-pipeline.md](resultados-sql-agent-pipeline.md) | Pipeline SQL Agent + BD sintética + knowledge graph |
 | [pruebas-sql-agent-reflexion-aprendizaje.md](pruebas-sql-agent-reflexion-aprendizaje.md) | Evidencia LangSmith: reflexión, KG, refuerzo Chroma y campañas de consulta |
 | [costo-computacional-embeddings-contabilidadFinaciera.md](costo-computacional-embeddings-contabilidadFinaciera.md) | Métricas PDF/vídeo: OpenAI vs vLLM USFQ |
-| [paper/main.tex](paper/main.tex) | Trabajo de titulación USFQ (IEEE ≤3 págs.): RAG, Reflexion, Guardrails, OpenAI vs LLM locales |
+| [evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md) | Campaña Emprendimiento/Legal/Liderazgo: cuentas, carga PDF, grounded, Guardrails, SQL Agent (H200) |
+| [paper/main.tex](paper/main.tex) | Trabajo de titulación USFQ: intro, arquitectura, métodos, roles, resultados, discusión |
+| [paper/figuras/](paper/figuras/) | PNG arquitectura + secuencias (ingest, tutor, examen HITL, SQL) para el paper |
 
-Evaluación y aprendizaje (`eval/`, `scripts/evaluar.py`, `scripts/entrenar_reglas.py`):
-[arquitectura.md](arquitectura.md) §5.3–5.5.
+Evaluación y aprendizaje (`eval/`, `scripts/evaluar.py`, `scripts/entrenar_reglas.py`,
+`scripts/evaluar_modulos_documentacion_usfq.py`):
+[arquitectura.md](arquitectura.md) §5.3–5.5 y [evaluacion-modulos-documentacion-usfq.md](evaluacion-modulos-documentacion-usfq.md).
 
 ## Arranque rápido (camino actual)
 
@@ -37,11 +40,18 @@ Producción (VPS): `./scripts/remote.sh deploy` → UI `http://SSH_HOST:8501`, A
 ```bash
 python scripts/run_test_pipeline.py --write-doc          # → docs/resultados-pipeline.md
 python scripts/review_agents_pipeline.py --write-doc     # → docs/revision-implementacion-agentes.md
+LLM_PROFILE=vllm_usfq python scripts/evaluar_modulos_documentacion_usfq.py
+# → docs/evaluacion-modulos-documentacion-usfq.md + storage/metrics/modulos_documentacion/
 ```
 
 Incluyen el escenario Guardrails (petición ajena a la KB → `fuera_contexto`).
+**Importante:** el perfil activo (`LLM_PROFILE`) debe coincidir con el modelo de
+embeddings usado al indexar (colección Chroma `kb_<modelo>`). Con módulos USFQ usar
+`vllm_usfq` + `bge-m3`; `cloud_openai` no ve esos vectores.
+
 Arquitectura y secuencias: [arquitectura.md](arquitectura.md), [implementacion.md](implementacion.md) §4,
-[diagramas-secuencia.md](diagramas-secuencia.md) §8–8b, [c4/](c4/).
+[diagramas-secuencia.md](diagramas-secuencia.md) §8–8b, [c4/](c4/), figuras del paper en
+[paper/figuras/](paper/figuras/).
 
 UX UI (resumen): modelo en sidebar, progreso por fases en Asistente, approve inline,
 filtros en Historial, confirmaciones en borrado/HITL. Detalle en [implementacion.md](implementacion.md) §7.

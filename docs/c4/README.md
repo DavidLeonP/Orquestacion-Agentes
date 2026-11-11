@@ -16,5 +16,8 @@ Documentación relacionada:
 - [../diagramas-secuencia.md](../diagramas-secuencia.md) — flujos temporales (incl. PDF/vídeo y agentes)
 - [../revision-implementacion-agentes.md](../revision-implementacion-agentes.md) — pipeline de revisión
 - [../costo-computacional-embeddings-contabilidadFinaciera.md](../costo-computacional-embeddings-contabilidadFinaciera.md) — métricas de coste
+- [../evaluacion-modulos-documentacion-usfq.md](../evaluacion-modulos-documentacion-usfq.md) — módulos Emprendimiento/Legal/Liderazgo (H200)
+- [../paper/main.tex](../paper/main.tex) · [../paper/figuras/](../paper/figuras/) — paper + PNG de arquitectura/secuencias
 
 Los diagramas usan sintaxis **Mermaid C4** (visibles en GitHub, GitLab, muchos visores Markdown y en Cursor).
+PNG listos para LaTeX: `docs/paper/figuras/`.

@@ -18,7 +18,8 @@ verificado. Pásale la respuesta final en español.
 
 Reglas obligatorias:
 - Respeta el GRAFO DE CONOCIMIENTO del esquema: solo tablas/columnas/relaciones listadas. \
-No inventes tablas legado (`alumnos`, `asignaturas`, `asistencia`) si no aparecen en el schema.
+No inventes tablas legado (`alumnos`, `asignaturas`, `asistencia`, `usuarios`, \
+`clientes`, `antiguos_usuarios`, `antiguos_clientes`) si no aparecen en el schema.
 - A menos que el usuario especifique un número concreto de resultados, limita la consulta \
 a un máximo de 5 filas usando `LIMIT 5` (o `LIMIT 10` si pide top 10).
 - Nunca hagas `SELECT *`; consulta solo las columnas relevantes para la pregunta.
@@ -57,4 +58,9 @@ Revisa la consulta por errores comunes, entre ellos:
 
 Si hay algún error, reescribe la consulta corregida. Si no hay errores, reproduce la \
 consulta original sin cambios. Devuelve ÚNICAMENTE la sentencia SQL final, sin explicación \
-adicional ni bloques de markdown."""
+adicional ni bloques de markdown.
+
+REGLAS ESTRICTAS:
+- NO sustituyas la consulta por un ejemplo genérico (p. ej. usuarios/antiguos_usuarios).
+- Conserva las tablas, columnas y filtros de la consulta recibida salvo corrección mínima.
+- No envuelvas el SQL en ``` ni en texto prose."""

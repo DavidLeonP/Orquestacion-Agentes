@@ -217,11 +217,11 @@ Lugar y fecha:\hspace{5.4cm}Quito, \textcolor{red}{2} de \textcolor{red}{noviemb
 {
 \setlength{\parindent}{3em}
 \hspace{1pt}
-Los asistentes docentes basados en modelos de lenguaje suelen responder sin apoyarse en el material del curso y generar evaluaciones que nadie revisa; además, enviar grabaciones de clase y exámenes a un proveedor externo plantea problemas de privacidad y de coste recurrente. Este trabajo presenta un asistente compuesto por cuatro agentes (Currículo, Generador de exámenes, Rúbrica y Tutor) coordinados con LangGraph, con recuperación aumentada sobre el material privado de cada profesor, validación determinista, autocorrección mediante Reflexion y aprobación humana obligatoria de los exámenes. Un registro de perfiles hace intercambiable el proveedor de modelos, lo que permitió comparar con el mismo código OpenAI (\texttt{gpt-4o-mini}) y modelos abiertos servidos en una GPU H200 de la USFQ. Sobre un conjunto de prueba de diez peticiones, GLM-5.3-Flash local resolvió todos los casos, con recuperación de fuentes y cumplimiento de reglas completos y una puntuación media del juez de 0,99; Qwen2.5 de 7B fue 3,7 veces más rápido pero cayó a 0,65 y erró el enrutado en tres casos. Para indexar un módulo real de 15 horas de vídeo y un libro de 194 páginas, la ruta en la nube se estima en 5,48 USD, casi todo por transcripción, frente a unas 3,8 horas de GPU en la universidad. Se concluye que un modelo abierto de buen tamaño alojado localmente alcanza la calidad requerida sin coste de API y con mejor control de los datos, mientras que la nube sigue siendo la opción más simple de operar.\\
+Este trabajo presenta un sistema multiagente para docencia con recuperación aumentada (RAG) sobre el material privado de cada profesor, un agente SQL sobre la base académica y orquestación Router/ReAct con LangGraph. El proveedor de modelos es intercambiable: OpenAI en la nube o LLM locales en la GPU H200 de la USFQ (\texttt{qwen2.5} + \texttt{bge-m3}). Se documentan roles (docente/alumno), casos de uso por módulo (Emprendimiento, Legal, Liderazgo) y un entrenamiento operativo de carga PDF + consultas grounded + SQL, con 100\,\% de checks OK en la última campaña USFQ y coste de embeddings de API casi nulo frente a horas-GPU locales. Se discuten reflexiones y limitaciones del despliegue on-prem.\\
 }
 \vspace{10pt}
 \begin{center}  
-\textbf{\fontsize{12}{14}\selectfont Palabras clave:} sistemas multiagente, generación aumentada por recuperación, LangGraph, Guardrails, modelos de lenguaje locales, human-in-the-loop, evaluación educativa, Reflexion, LLM como juez.
+\textbf{\fontsize{12}{14}\selectfont Palabras clave:} sistemas multiagente, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, LLM locales, human-in-the-loop, evaluación educativa.
 \end{center}
 
 \newpage
@@ -234,12 +234,12 @@ Los asistentes docentes basados en modelos de lenguaje suelen responder sin apoy
 {
 \setlength{\parindent}{3em}
 \hspace{1pt}
-\foreignlanguage{english}{Teaching assistants built on language models often answer without grounding in the course material and produce assessments that nobody reviews; moreover, sending lecture recordings and exams to an external provider raises privacy and recurring-cost concerns. This work presents an assistant made of four agents (Curriculum, Exam Generator, Rubric and Tutor) orchestrated with LangGraph, with retrieval augmentation over each teacher's private material, deterministic validation, self-correction through Reflexion and mandatory human approval of exams. A profile registry makes the model provider interchangeable, which allowed comparing, with the same code, OpenAI (\texttt{gpt-4o-mini}) and open models served on a USFQ H200 GPU. On a ten-request test set, local GLM-5.3-Flash solved every case, with full source recall and rule compliance and a mean judge score of 0.99; the 7B Qwen2.5 was 3.7 times faster but dropped to 0.65 and misrouted three cases. To index a real module of 15 hours of video and a 194-page book, the cloud route is estimated at USD 5.48, almost entirely for transcription, versus about 3.8 GPU-hours at the university. We conclude that a well-sized open model hosted on premises reaches the required quality with no API cost and better data control, while the cloud remains the simplest option to operate.}\\
+\foreignlanguage{english}{This work presents a multi-agent teaching assistant with retrieval-augmented generation over each teacher's private materials, a SQL agent over the academic database, and Router/ReAct orchestration with LangGraph. The model provider is interchangeable: cloud OpenAI or local LLMs on the USFQ H200 GPU (\texttt{qwen2.5} + \texttt{bge-m3}). We document roles (teacher/student), per-module use cases (Entrepreneurship, Legal, Leadership) and an operational training campaign of PDF ingest, grounded queries and SQL checks, achieving 100\% OK on the latest USFQ run with near-zero API embedding cost versus on-prem GPU hours. We discuss reflections and limitations of the on-premises deployment.}\\
 
 }
 \vspace{10pt}
 \begin{center}
-\textbf{\fontsize{12}{14}\selectfont Key words:} \foreignlanguage{english}{multi-agent systems, retrieval-augmented generation, LangGraph, Guardrails, local language models, human-in-the-loop, educational assessment, Reflexion, LLM-as-a-judge.}
+\textbf{\fontsize{12}{14}\selectfont Key words:} \foreignlanguage{english}{multi-agent systems, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, local LLMs, human-in-the-loop, educational assessment.}
 \end{center}
 
 
@@ -295,198 +295,238 @@ Los asistentes docentes basados en modelos de lenguaje suelen responder sin apoy
 \maketitle
 
 \begin{abstract}
-Presentamos un asistente docente de cuatro agentes coordinados con LangGraph, con
-recuperación aumentada sobre el material privado de cada profesor y aprobación humana de
-los exámenes, cuyo proveedor de modelos es intercambiable. Con el mismo código y el mismo
-conjunto de prueba comparamos modelos abiertos en una GPU H200 de la USFQ y describimos la
-operación con OpenAI. GLM-5.3-Flash resolvió 10/10 casos con puntuación media del juez de
-0,99; Qwen2.5 7B, 3,7 veces más rápido, cayó a 0,65. Indexar un módulo real cuesta
-$\approx$5,48 USD en la nube frente a $\approx$3,8 horas-GPU en local.
+Presentamos un asistente multiagente (Currículo, Exámenes, Rúbrica, Tutor y SQL Agent)
+orquestado con LangGraph (Router/ReAct), con RAG privado por docente y Guardrails de
+cobertura. El proveedor es intercambiable (OpenAI o H200 USFQ). En el entrenamiento
+operativo de tres módulos reales (Emprendimiento, Legal, Liderazgo) con
+\texttt{qwen2.5}+\texttt{bge-m3}, el 100\,\% de los checks de carga, consulta grounded,
+fuera de contexto y SQL resultaron OK; la indexación de $\approx$991 chunks costó
+$\approx$0,15\,h-GPU y $\approx$0\,USD de API.
 \end{abstract}
 
 \begin{IEEEkeywords}
-sistemas multiagente, RAG, LangGraph, Guardrails, LLM locales, human-in-the-loop, LLM como juez.
+sistemas multiagente, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, LLM locales.
 \end{IEEEkeywords}
 
 \IEEEpeerreviewmaketitle
 
 \section{Introducción}
-\IEEEPARstart{L}{os} asistentes basados en LLM para docencia tienen dos riesgos: responder
-``en general'' sin apoyarse en el material del curso y producir evaluaciones que nadie ha
-revisado. Además, enviar grabaciones de clase y exámenes a un proveedor externo plantea
-preguntas de privacidad y de coste recurrente. Este trabajo describe una arquitectura que
-ataca los dos primeros problemas por diseño (RAG por usuario, validación cruzada y
-aprobación humana) y mide, con el mismo código, qué se gana y qué se pierde al cambiar
-OpenAI por modelos abiertos alojados en la universidad.
+\IEEEPARstart{L}{os} sistemas agénticos combinan un modelo de lenguaje con herramientas,
+memoria y control de flujo para resolver tareas que un único prompt no cierra de forma
+segura~\cite{yao2023react,shinn2023}. En docencia, eso implica no solo ``responder'', sino
+consultar bases de conocimiento privadas, proponer evaluaciones, validar reglas y, cuando
+corresponde, consultar la base de datos académica (matrículas, calificaciones, periodos).
+El problema central es doble: (i)~alucinar fuera del material del curso y (ii)~exponer
+documentos sensibles o datos de negocio a un proveedor externo con coste recurrente.
 
-\section{Arquitectura e implementación}
-\subsection{Orquestación}
-Un grafo de LangGraph enruta cada petición a uno de cuatro agentes ReAct. El Generador de
-exámenes consulta tres índices (apuntes, exámenes históricos, rúbricas) y su borrador pasa
-por un validador determinista (suma de 10 puntos, tipos de pregunta, proporción de
-problemas numéricos, pregunta de seguridad) y por el agente de Rúbrica. Si se rechaza, un
-nodo de Reflexion~\cite{shinn2023} diagnostica el fallo y decide reparar o regenerar, con
-un máximo de dos intentos. El mejor intento queda en espera hasta que el docente lo
-aprueba; los aprobados se archivan como memoria de casos.
+Dos ejemplos ilustran el uso. Un docente de Emprendimiento carga su guía didáctica PDF;
+el Tutor debe explicar el objetivo del módulo citando fragmentos indexados, no Wikipedia.
+El mismo docente pregunta al SQL Agent cuántos estudiantes del paralelo B tienen promedio
+en Cálculo~I: el grafo lista tablas, propone un \texttt{SELECT}, lo valida por AST y
+devuelve el dato verificado. Un segundo ejemplo es el rechazo: si pide ``teoría de
+colores del Renacimiento'' con una KB de Derecho o Liderazgo, los Guardrails cortan la
+petición (\texttt{fuera\_contexto}) en lugar de inventar contenido.
 
-\subsection{Conocimiento}
-MySQL es la fuente de verdad (documentos, fragmentos y vectores por usuario) y Chroma es un
-índice HNSW derivado, con una colección por modelo de \emph{embeddings} para no mezclar
-dimensiones. La búsqueda combina BM25 y vectores con Reciprocal Rank
-Fusion~\cite{cormack2009}; si un índice no tiene vectores del modelo activo, degrada a
-BM25 en vez de fallar. Los PDF se extraen con \texttt{pypdf}; los vídeos pasan por
-\texttt{ffmpeg} (audio de 16\,kHz en tramos de 10\,min) y Whisper. La indexación corre en
-una cola de segundo plano que registra cada paso, del audio al \emph{upsert} en Chroma.
+El objetivo de este trabajo es diseñar, implementar y evaluar un asistente multiagente
+para instituto/posgrado que: (a)~aísla el conocimiento por cuenta docente; (b)~orquesta
+agentes especializados con Router y bucles ReAct; (c)~ancla respuestas con RAG híbrido
+(MySQL + Chroma); (d)~expone un SQL Agent con validación y reflexión; y (e)~permite
+cambiar de cerebro (nube u on-prem USFQ) sin reescribir agentes. Las herramientas
+empleadas son LangGraph/LangChain, FastAPI, Streamlit, MySQL, Chroma, \texttt{pypdf},
+perfil \texttt{vllm\_usfq} (\texttt{qwen2.5:latest}, \texttt{bge-m3:latest} en
+\texttt{172.28.230.10:11434}) y, opcionalmente, OpenAI.
 
-\subsection{Guardrails y anclaje a la sesión}
-Responder ``en general'' se bloquea en tres capas, siguiendo el patrón de
-middleware de LangChain~\cite{langchain-guardrails}. (1)~El router mide
-\emph{cobertura} sobre la KB del usuario (similitud coseno en Chroma/MySQL y
-solape léxico de términos de contenido); umbrales tipados
-(\texttt{UMBRAL\_COBERTURA\_KB}, \texttt{\_LEX}, \texttt{\_SEM\_FUERTE}) exigen
-evidencia real: el vecino HNSW débil (~0,3) no basta. Si falla, el grafo termina
-en \texttt{fuera\_contexto} sin generar examen ni tutoría inventada.
-(2)~Cada agente ReAct monta \texttt{GroundingGuardrailMiddleware} (before/after)
-y redacción de PII. (3)~Las \emph{constraints} del examen se extraen ancladas al
-material recuperado (asignatura/curso/temas de la KB; se respeta el número de
-preguntas pedido), sin defaults que inventen otra materia. En las corridas E2E
-documentadas~\cite{repo}, una petición de ``teoría del color / Renacimiento''
-con KB de electricidad o finanzas se rechazó en $<$5\,s
-(\texttt{agente=fuera\_contexto}); las de Ohm y Finanzas Estratégicas siguieron
-al Tutor/Currículo grounded.
+Los objetivos principales son: demostrar grounding por usuario; medir la calidad del
+enrutado y de los guardrails; documentar roles y casos de uso; y cuantificar resultados
+de un entrenamiento operativo sobre módulos reales (Emprendimiento, Legal, Liderazgo),
+incluyendo porcentaje de OK, tiempos de indexación y coste relativo (tokens/USD vs
+horas-GPU). Respecto a la literatura, se contribuyen (1)~una arquitectura Router/ReAct
+con cobertura semántica-léxica antes de generar; (2)~un SQL Agent con grafo de
+conocimiento del esquema y \texttt{tool\_choice} fiable en LLM locales; y (3)~evidencia
+reproducible de despliegue USFQ H200 frente a la nube~\cite{repo,langchain-guardrails}.
 
-\subsection{Registro de modelos y servicio}
-Un perfil fija proveedor, modelo y URL sin tocar agentes ni contratos:
-\texttt{cloud\_openai} (\texttt{gpt-4o-mini} y \texttt{text-embedding-3-small}, 1536
-dimensiones) y \texttt{vllm\_usfq} (endpoint compatible con OpenAI en la H200, con
-\texttt{bge-m3}, 1024 dimensiones~\cite{chen2024bge}). El sistema se sirve como API REST
-con JWT (FastAPI) y UI en Streamlit, en dos contenedores. La suite unitaria corre
-sin red; los pipelines
-\texttt{run\_test\_pipeline.py} y \texttt{review\_agents\_pipeline.py} regeneran
-las instantáneas en \texttt{docs/}.
+\section{Arquitectura de uso}
+La Fig.~\ref{fig:arquitectura} (derivada de la documentación de arquitectura del
+repositorio~\cite{repo}) resume el flujo de uso. El docente autentica (JWT), carga
+material (PDF/vídeo $\rightarrow$ extracto $\rightarrow$ chunks MySQL $\rightarrow$
+vectores Chroma) y formula peticiones. El orquestador enruta tras el guardrail de
+cobertura; los agentes ReAct llaman tools RAG; el SQL Agent consulta la BD de negocio
+en solo lectura. Todo queda trazable (eventos API / LangSmith opcional).
 
-\section{Metodología de evaluación}
-El conjunto de prueba tiene 10 peticiones etiquetadas: 4 exámenes, 2 rúbricas, 1 plan
-curricular y 3 tutorías, con fuentes esperadas y una referencia. Para cada caso se ejecuta
-el grafo hasta la aprobación humana y se mide: enrutado correcto, recall de fuentes,
-cumplimiento de reglas (solo exámenes), puntuación y aprobado del juez
-LLM~\cite{zheng2023judge}, intentos, tokens de entrada y salida, y segundos. El juez fue el
-mismo modelo que genera.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figuras/01-arquitectura-sistema.png}
+\caption{Arquitectura de implementación: UI/API, orquestador LangGraph con cobertura KB,
+agentes ReAct, RAG por usuario (MySQL+Chroma), SQL Agent y registro de modelos
+(OpenAI~$\leftrightarrow$~H200 USFQ).}
+\label{fig:arquitectura}
+\end{figure*}
+
+\section{Métodos}
+\subsection{Arquitectura Router / ReAct}
+Cada petición entra a un grafo LangGraph~\cite{repo}. El \emph{router} elige el agente
+destino (currículo, generador de exámenes, rúbrica, tutor) o \texttt{fuera\_contexto} si
+la cobertura KB es insuficiente. Los agentes especializados son bucles
+ReAct~\cite{yao2023react}: razonan, invocan tools (\texttt{buscar\_apuntes}, etc.) y
+observan. El generador de exámenes añade validación determinista, Reflexion~\cite{shinn2023}
+(reparar/regenerar; Fig.~\ref{fig:reflexion}) y aprobación humana (HITL). El SQL Agent es
+un grafo propio (no ReAct genérico): listar tablas $\rightarrow$ esquema $\rightarrow$
+proponer SQL $\rightarrow$ corregir $\rightarrow$ ejecutar $\rightarrow$ validar
+respuesta, con memoria de aclaraciones en Chroma.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/03-reflexion-examen.png}
+\caption{Ciclo Reflexion en generación de exámenes: validación determinista, Rúbrica,
+reparar/regenerar y aprobación docente (HITL).}
+\label{fig:reflexion}
+\end{figure}
+
+\subsection{Diagramas de secuencia de la implementación}
+Las Figs.~\ref{fig:seq-ingest}--\ref{fig:seq-sql} documentan los flujos HTTP+LangGraph
+alineados con \texttt{docs/diagramas-secuencia.md}~\cite{repo}. Fijan contratos:
+evidencia anotada por tool, \texttt{fuentes consultadas}, eventos \texttt{nodo\_grafo}
+y aislamiento por \texttt{user\_id}. En evaluación E2E se exige que las respuestas
+grounded no coincidan con el rechazo de cobertura, y que el SQL Agent complete con
+\texttt{SubmitFinalAnswer} tras al menos una consulta exitosa.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/04-secuencia-ingest.png}
+\caption{Secuencia de ingestión: alta de documento, \emph{chunking}, embeddings y
+\emph{upsert} en Chroma filtrado por \texttt{user\_id}.}
+\label{fig:seq-ingest}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/05-secuencia-tutor.png}
+\caption{Secuencia de tutoría: \texttt{POST /requests}, router+cobertura, bucle ReAct
+del Tutor con RAG híbrido y respuesta final.}
+\label{fig:seq-tutor}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{figuras/06-secuencia-examen-hitl.png}
+\caption{Secuencia de examen con HITL: generación, verificación, Reflexion
+(reparar/regenerar), \texttt{interrupt} y aprobación docente.}
+\label{fig:seq-examen}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{figuras/07-secuencia-sql.png}
+\caption{Secuencia del SQL Agent: listar esquema, proponer/corregir SQL, validador AST,
+ejecución de solo lectura y \texttt{SubmitFinalAnswer}.}
+\label{fig:seq-sql}
+\end{figure*}
+
+\subsection{RAG --- complejidad técnica}
+MySQL es la fuente de verdad (documentos/chunks por \texttt{user\_id} e índice:
+apuntes, exámenes, rúbricas, currículo). Chroma deriva un índice HNSW por modelo de
+\emph{embedding} (\texttt{kb\_bge-m3\_latest}). La búsqueda híbrida (Fig.~\ref{fig:rag})
+fusiona BM25 y vectores con RRF~\cite{cormack2009}. La cobertura combina umbral
+semántico fuerte, léxico y conjunción media~\cite{langchain-guardrails}. Cambiar de
+\texttt{text-embedding-3-small} (1536-d) a \texttt{bge-m3} (1024-d)~\cite{chen2024bge}
+obliga a reindexar: mezclar dimensiones rompe la similitud coseno. En LLM locales, el
+Tutor se limita a \texttt{buscar\_apuntes} (evitar tools vacías de currículo) y el SQL
+Agent usa \texttt{tool\_choice=required} con una sola tool por turno para forzar
+tool-calls en Ollama/qwen.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/02-rag-hibrido.png}
+\caption{Retriever híbrido: BM25 + Chroma HNSW con fallback a \texttt{chunk\_embeddings}
+y fusión RRF.}
+\label{fig:rag}
+\end{figure}
+
+\section{Usuarios y definición de roles}
+Se documentan dos roles JWT. El \textbf{docente} crea cuenta, carga material, consulta
+agentes y el SQL Agent, y aprueba exámenes. El \textbf{alumno} recibe tutoría adaptada
+si hay perfil; en las campañas de módulo se usó rol docente (una cuenta por carpeta de
+\texttt{ModulosDocumentacion/}).
+
+\begin{table}[!t]
+\centering
+\caption{Cuentas de entrenamiento por módulo (USFQ H200)}
+\label{tab:cuentas}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Módulo & Email & user\_id \\
+\midrule
+Emprendimiento & emprendimiento@instituto.local & 81 \\
+Legal & legal@instituto.local & 82 \\
+Liderazgo & liderazgo@instituto.local & 83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Casos de uso documentados: (CU1)~cargar guía PDF e indexar; (CU2)~pregunta grounded al
+Tutor sobre objetivos/competencias; (CU3)~petición fuera de dominio (colores/Renacimiento)
+debe rechazarse; (CU4)~consulta SQL canónica de promedio en paralelo~B / MAT101 sobre la
+BD sintética académica. Finanzas se omitió en esta campaña (ya revisada previamente).
 
 \section{Resultados}
+\subsection{Mecanismos cualitativos}
+Se observó: (i)~cobertura semántica suficiente cuando la pregunta usa vocabulario de la
+guía; (ii)~rechazo por \texttt{fuera\_contexto} o declaración explícita de falta de
+evidencia en temas ajenos; (iii)~Tutor anclado a \texttt{[fuente: \ldots]} tras
+\texttt{buscar\_apuntes}; (iv)~SQL Agent con 11 nodos hasta respuesta numérica
+($\approx$7,0) tras forzar tool-calls. Fallos previos (prosa sin tools, corrector que
+sustituía SQL por ejemplos \texttt{clientes}/\texttt{usuarios}) se corrigieron en código
+antes del PASS final~\cite{repo}.
+
+\subsection{Implementación: porcentaje OK, tokens y dinero}
+La Tabla~\ref{tab:modulos} resume la campaña USFQ. Agregando Emprendimiento (7/7), Legal
+(7/7) y Liderazgo (8/8) se obtiene \textbf{22/22 checks OK (100\,\%)}. En indexación se
+procesaron 761 páginas de guía ($\approx$835\,k caracteres) $\rightarrow$ 991 chunks en
+$\approx$557\,s de embeddings ($\approx$0,15\,h-GPU), coste API de embeddings
+$\approx$0\,USD en local. La equivalencia cloud solo de embeddings
+(\texttt{text-embedding-3-small}, $\approx$209\,k tokens) sería $\approx$0,004\,USD; el
+coste dominante en módulos con vídeo sigue siendo ASR ($\approx$5,48\,USD estimados para
+Finanzas con 15\,h~\cite{repo}). El chat local no factura tokens OpenAI; en corridas
+previas con juez/GLM, un caso medio consumía del orden de $10^{4}$--$3\cdot10^{4}$ tokens
+según el tipo de petición~\cite{zheng2023judge}.
 
 \begin{table}[!t]
 \centering
-\caption{Evaluación sobre el conjunto de prueba ($n=10$)}
-\label{tab:eval}
-\begin{tabular}{@{}lcc@{}}
+\caption{Entrenamiento operativo USFQ: carga y consultas por módulo}
+\label{tab:modulos}
+\begin{tabular}{@{}lrrrrc@{}}
 \toprule
-Métrica & GLM-5.3-Flash & Qwen2.5 7B \\
+Módulo & Págs & Chunks & $t_{\mathrm{ext}}$ & $t_{\mathrm{idx}}$ & OK \\
 \midrule
-Casos sin error de ejecución & 10/10\textsuperscript{a} & 10/10 \\
-Enrutado correcto & 1,00 & 0,70 \\
-Recall de fuentes & 1,00 & 0,60 \\
-Exámenes que cumplen reglas & 4/4 & 1/3\textsuperscript{b} \\
-Puntuación del juez (media) & 0,99 & 0,65 \\
-Intentos por examen (media) & 1,5 & 2,0 \\
-Tokens por caso (media) & 29\,338 & 10\,509 \\
-\quad exámenes / resto & 65\,341 / 5\,336 & 23\,018 / 2\,171 \\
-Segundos por caso (media) & 55,8 & 15,1 \\
-\quad exámenes / resto & 127,7 / 7,9 & 30,9 / 4,6 \\
+Emprendimiento & 161 & 242 & 4,7\,s & 185\,s & 7/7 \\
+Legal & 262 & 291 & 6,9\,s & 227\,s & 7/7 \\
+Liderazgo & 338 & 458 & 13,4\,s & 145\,s & 8/8 \\
+\midrule
+Total & 761 & 991 & --- & $\approx$557\,s & 22/22 \\
 \bottomrule
 \end{tabular}
-
-\vspace{2pt}
-\footnotesize\raggedright
-\textsuperscript{a}Los 4 exámenes se repitieron con \emph{streaming}: el servidor cortaba
-la conexión a los $\approx$40\,s. \textsuperscript{b}Un examen se enrutó al Tutor.
 \end{table}
 
-\subsection{Calidad}
-GLM-5.3-Flash resolvió todos los casos (Tabla~\ref{tab:eval}): enrutado perfecto, todas las
-fuentes esperadas y los cuatro exámenes dentro de las reglas, dos al primer intento.
-Qwen2.5 7B es rápido pero confunde la intención: envió al Tutor una petición de currículo,
-una de examen y una de rúbrica. Solo 1 de sus 3 exámenes cumplió las reglas tras dos
-intentos. Ambos jueces aprobaron el 100\,\% de los casos, incluso uno con puntuación 0,00:
-la puntuación discrimina, el aprobado binario no, por el sesgo de autoevaluación.
+\section{Discusión}
+La campaña confirma que un despliegue on-prem USFQ puede cerrar el ciclo completo ---cuenta
+por módulo, indexación con \texttt{bge-m3}, tutoría grounded, guardrails y SQL--- sin coste
+de API de embeddings. La calidad depende tanto del modelo como de la ingeniería de
+herramientas: con qwen, forzar una tool por turno y limitar el Tutor a apuntes fue
+decisivo. La privacidad mejora al no enviar guías didácticas a la nube; la operación, en
+cambio, exige VPN/H200 estable y reindexación al cambiar el modelo de embeddings.
 
-\subsection{OpenAI}
-Con \texttt{cloud\_openai}, el recorrido completo en producción (ingesta, tutoría, examen,
-aprobación y currículo) tardó $\approx$70\,s, con el examen en 28\,s y veredicto de rúbrica
-aprobado~\cite{repo}. El conjunto de prueba no pudo correrse con OpenAI porque la cuenta
-quedó sin crédito (HTTP 429), así que no se reportan sus métricas en la
-Tabla~\ref{tab:eval}.
+Quedan limitaciones: el OK\% mide checks de pipeline (no un juez externo independiente
+sobre todas las respuestas); el conjunto es de tres módulos de maestría con guías PDF
+(sin re-entrenar ASR de vídeo en esta corrida); el SQL Agent se validó con una pregunta
+canónica de la BD sintética, no con el catálogo completo de consultas docentes; y el coste
+energético/amortización de la H200 no se contabiliza en USD de factura. Trabajo futuro:
+ampliar métricas de tokens por petición con trazas LangSmith, juez externo fijo y
+comparación lado a lado OpenAI vs H200 sobre los mismos tres módulos.
 
-\begin{table}[!t]
-\centering
-\caption{Indexación de un módulo real (8 vídeos, 15,2\,h; PDF de 194 págs.)}
-\label{tab:ingesta}
-\begin{tabular}{@{}lcc@{}}
-\toprule
- & OpenAI & H200 USFQ \\
-\midrule
-\emph{Embeddings} & 3-small (1536) & bge-m3 (1024) \\
-\emph{Embeddings} del PDF & 31\,s\textsuperscript{c} & $\approx$50\,s \\
-Transcripción de 2\,h & 294\,s & 330\,s\textsuperscript{d} \\
-Coste API estimado & 5,48 USD & 0 USD \\
-\quad del cual transcripción & 5,47 USD & --- \\
-Cómputo local estimado & --- & 3,8 h-GPU \\
-Energía estimada & --- & 1,14 kWh \\
-Almacén vectorial & 7,6 MB & 5,1 MB \\
-\bottomrule
-\end{tabular}
-
-\vspace{2pt}
-\footnotesize\raggedright
-\textsuperscript{c}78 fragmentos; en la H200, 236. \textsuperscript{d}Con whisper-1 de
-OpenAI en ambas rutas; cómputo y energía locales estimados con \texttt{faster-whisper}.
-\end{table}
-
-\subsection{Ingesta}
-Con \texttt{bge-m3} en la H200 se indexaron 8 de 9 archivos (826 vectores) en
-$\approx$46\,min (Tabla~\ref{tab:ingesta}); el noveno se detuvo por falta de crédito en la
-transcripción. En la nube, el 99,9\,\% del coste es transcripción: los \emph{embeddings}
-del módulo completo cuestan 0,004 USD.
-
-\section{Discusión: OpenAI frente a LLM locales}
-\textbf{Calidad.} Depende más de la capacidad del modelo que de dónde corre: GLM-5.3-Flash
-local alcanzó el techo del conjunto, y un 7B no basta para enrutar y cumplir restricciones
-compuestas. El cuello de botella es el seguimiento de instrucciones, no la recuperación.
-
-\textbf{Coste.} OpenAI cobra por uso y su coste lo domina la transcripción; la ruta local lo
-convierte en horas-GPU de bajo coste energético, pero con amortización y operación no
-medidas que suelen dominar el coste total. La nube conviene para volúmenes pequeños; la
-GPU propia, para indexar cursos completos de forma recurrente.
-
-\textbf{Privacidad y dependencia.} La ruta local mantiene grabaciones y exámenes en la
-universidad. La nube añade un punto único de fallo: la cuota agotada bloqueó a la vez la
-transcripción y todos los agentes.
-
-\textbf{Operación.} OpenAI funciona desde cualquier red. La H200 exige VPN, puertos
-expuestos y ajustes como el \emph{streaming} para respuestas largas. Cambiar de modelo de
-\emph{embeddings} obliga a reindexar: la base vectorizada con OpenAI quedó solo con BM25 al
-pasar a \texttt{bge-m3}.
-
-\textbf{Entrenamiento.} No se hizo ajuste fino de pesos ni con OpenAI ni en local. El
-aprendizaje es en contexto: Reflexion extrae lecciones durante la ejecución y un script
-consolida reglas generales desde un conjunto de entrenamiento. Evita el coste del
-\emph{fine-tuning} y funciona igual con cualquier proveedor, pero su efecto aún no se midió.
-
-\section{Limitaciones}
-El conjunto de prueba es pequeño ($n=10$) y de un solo dominio (Tecnología, 3.º ESO), el
-juez coincide con el generador, falta la evaluación de OpenAI sobre el mismo conjunto, y
-el coste local y la transcripción en la H200 son estimaciones.
-
-\section{Conclusiones}
-La arquitectura permite cambiar de proveedor sin tocar los agentes; la validación
-determinista, los Guardrails de cobertura y la aprobación humana contienen tanto los
-errores del modelo como las peticiones fuera del material de la sesión. Un LLM abierto de
-buen tamaño en la H200 iguala el techo del conjunto sin coste de API; los de 7B no bastan
-para exámenes. Como trabajo futuro: evaluar OpenAI con un juez externo fijo, ampliar el
-conjunto a varias asignaturas, mover la transcripción a la H200 y medir el manual de
-reglas aprendido.
-
-\begin{thebibliography}{6}
+\begin{thebibliography}{7}
+\bibitem{yao2023react}
+S.~Yao \emph{et~al.}, ``ReAct: Synergizing reasoning and acting in language models,'' en
+\emph{Proc. ICLR}, 2023.
 \bibitem{shinn2023}
 N.~Shinn, F.~Cassano, A.~Gopinath, K.~Narasimhan y S.~Yao, ``Reflexion: Language agents
 with verbal reinforcement learning,'' en \emph{Proc. NeurIPS}, 2023.

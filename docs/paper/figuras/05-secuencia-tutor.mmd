@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as FastAPI Requests
+    participant Orq as Orquestador
+    participant Tutor as Tutor ReAct
+    participant RAG as Retriever hibrido
+    participant DB as MySQL
+    participant LLM as LLM H200/OpenAI
+
+    C->>API: POST /requests JWT
+    API->>DB: INSERT request running
+    API-->>C: 202
+    API->>Orq: background stream
+    Orq->>Orq: router + cobertura KB
+    alt cobertura insuficiente
+        Orq-->>API: fuera_contexto
+    else cobertura OK
+        Orq->>Tutor: ejecutar_agente
+        Tutor->>LLM: tool_call buscar_apuntes
+        Tutor->>RAG: buscar user_id
+        RAG->>DB: chunks BM25
+        RAG-->>Tutor: evidencia + fuentes
+        Tutor->>LLM: redactar respuesta
+        Tutor-->>Orq: borrador
+        Orq-->>API: completed
+    end
+    C->>API: GET /requests/id
+    API-->>C: respuesta_final

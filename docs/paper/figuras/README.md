@@ -1,0 +1,26 @@
+# Figuras del paper (`docs/paper/main.tex`)
+
+PNG renderizados desde Mermaid (fuente canónica alineada con
+`docs/arquitectura.md` y `docs/diagramas-secuencia.md`).
+
+| Archivo | Contenido | Figura LaTeX |
+|---|---|---|
+| `01-arquitectura-sistema.png` | Arquitectura sistema | `fig:arquitectura` |
+| `02-rag-hibrido.png` | Retriever BM25+Chroma+RRF | `fig:rag` |
+| `03-reflexion-examen.png` | Ciclo Reflexion + HITL | `fig:reflexion` |
+| `04-secuencia-ingest.png` | Secuencia ingestión KB | `fig:seq-ingest` |
+| `05-secuencia-tutor.png` | Secuencia tutoría ReAct | `fig:seq-tutor` |
+| `06-secuencia-examen-hitl.png` | Secuencia examen HITL | `fig:seq-examen` |
+| `07-secuencia-sql.png` | Secuencia SQL Agent | `fig:seq-sql` |
+
+## Regenerar
+
+```bash
+cd docs/paper/figuras
+# requiere Chrome local (macOS):
+#   /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+npx --yes @mermaid-js/mermaid-cli@11.4.0 \
+  -i 01-arquitectura-sistema.mmd -o 01-arquitectura-sistema.png \
+  -b white -s 2 -p puppeteer.json
+# repetir por cada .mmd
+```
