@@ -11,7 +11,15 @@ PNG renderizados desde Mermaid (fuente canónica alineada con
 | `04-secuencia-ingest.png` | Secuencia ingestión KB | `fig:seq-ingest` |
 | `05-secuencia-tutor.png` | Secuencia tutoría ReAct | `fig:seq-tutor` |
 | `06-secuencia-examen-hitl.png` | Secuencia examen HITL | `fig:seq-examen` |
-| `07-secuencia-sql.png` | Secuencia SQL Agent | `fig:seq-sql` |
+| `07-secuencia-sql.png` | Secuencia SQL Agent | `fig:seq-sql` (anexo) |
+| `08-volumen-kb-modulos.png` | Páginas/chunks por cuenta | `fig:volumen` |
+| `09-tiempos-ingest-modulos.png` | Tiempos extracción/indexación | `fig:tiempos` |
+| `10-checks-ok-modulos.png` | Checks OK por módulo | `fig:checks` |
+| `11-coste-openai-vs-usfq.png` | Coste OpenAI vs USFQ | `fig:coste` |
+| `12-matriz-checks-cuentas.png` | Matriz PASS por cuenta | `fig:matriz` |
+
+Las figuras 08–12 se generan desde métricas de `storage/metrics/modulos_documentacion/`
+y la estimación de coste Finanzas (no son Mermaid).
 
 ## Regenerar
 
