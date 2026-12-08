@@ -1,8 +1,0 @@
-flowchart LR
-    T[tool RAG] --> R[RetrieverHibridoMySQL]
-    R --> B[BM25 en memoria]
-    R --> C[(Chroma kb_modelo)]
-    C -. faltan vectores .-> M[(MySQL chunk_embeddings)]
-    B --> F[RRF]
-    C --> F
-    F --> T

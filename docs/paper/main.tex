@@ -19,6 +19,18 @@
 
 \usepackage{ragged2e} % Para el entorno justify
 \usepackage{booktabs}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{capt-of}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
+\definecolor{tikzuiblue}{HTML}{D6EAF8}
+\definecolor{tikzorchteal}{HTML}{D5F5E3}
+\definecolor{tikzagentamber}{HTML}{FCF3CF}
+\definecolor{tikzragviolet}{HTML}{E8DAEF}
+\definecolor{tikzdbgray}{HTML}{E5E8E8}
+\definecolor{tikzedge}{HTML}{2C3E50}
+\definecolor{tikzlifeline}{HTML}{85929E}
 
 % Use upquote if available, for straight quotes in verbatim environments
 \IfFileExists{upquote.sty}{\usepackage{upquote}}{}
@@ -64,6 +76,27 @@
 
 \newcommand{\titulo}{Orquestación multiagente con RAG privado para docencia: OpenAI en la nube frente a LLM locales en infraestructura universitaria}
 
+% Recuadros de prompt templates: texto fijo, variable y etiqueta de salida.
+\definecolor{promptfixed}{HTML}{A0521E}
+\definecolor{promptreason}{HTML}{1F3A5F}
+\definecolor{promptout}{HTML}{6B6B1F}
+\definecolor{promptvar}{HTML}{6B6B6B}
+\definecolor{promptback}{HTML}{F7F5F0}
+\ifdefined\promptboxsave\else\newsavebox{\promptboxsave}\fi
+\ifdefined\promptbox\else
+\newenvironment{promptbox}
+  {\par\noindent\begin{lrbox}{\promptboxsave}%
+   \begin{minipage}{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}%
+   \setlength{\parskip}{0.6em}\ttfamily\scriptsize\color{promptfixed}\raggedright}
+  {\end{minipage}\end{lrbox}%
+   \setlength{\fboxsep}{5pt}%
+   \fcolorbox{black!25}{promptback}{\usebox{\promptboxsave}}\par}
+\fi
+\def\pvar#1{\textcolor{promptvar}{\textit{\string<#1\string>}}}
+\def\plbl#1{\textbf{#1}}
+\def\pr#1{\textcolor{promptreason}{#1}}
+\def\po#1{\textcolor{promptout}{#1}}
+
 \author{}
 \date{}
 
@@ -82,20 +115,20 @@
 \vspace{90pt}
 \textbf{\fontsize{18}{20}\selectfont David León Pilco}\\
 \vspace{20pt}
-\textbf{\fontsize{16}{18}\selectfont Cristian David Chushig Muzo, Ing.}\\
+% \textbf{\fontsize{16}{18}\selectfont Cristian David Chushig Muzo, Ing.}\\
 \vspace{8pt}
-\textbf{\fontsize{12}{14}\selectfont Coautor}\\
+\textbf{\fontsize{12}{14}\selectfont Autor}\\
 \vspace{50pt}
-\textbf{\fontsize{16}{18}\selectfont \textcolor{red}{Felipe Grijalva, Ph.D.}}\\
+\textbf{\fontsize{16}{18}\selectfont David Chushig-Muzo, Ph.D.}\\
 \vspace{15pt}
 \textbf{\fontsize{16}{18}\selectfont Director de Trabajo de Titulación}\\
 \vspace{70pt}
-\fontsize{12}{14}\selectfont Trabajo de titulación de posgrado presentado como requisito para la obtención del título de \textcolor{red}{Magíster en Inteligencia Artificial}
+\fontsize{12}{14}\selectfont Trabajo de titulación de posgrado presentado como requisito para la obtención del título de Magíster en Inteligencia Artificial
 \vspace{40pt}
 \end{center}
 
 \begin{center}
-\fontsize{12}{14}\selectfont \textcolor{red}{Quito, 2 de noviembre de 2026}
+\fontsize{12}{14}\selectfont Quito, 2 de diciembre de 2026
 \end{center}
 
 \newpage
@@ -114,22 +147,22 @@
 \vspace{20pt}
 
 \begin{customfontsize}
-Nombre del Director del Programa:\hspace{3cm}\textcolor{red} {Felipe Grijalva}\\
-Título académico:\hspace{6.2cm}\textcolor{red}{Ph.D. en Ingeniería Eléctrica}\\
-Director del programa de:\hspace{4.7cm}\textcolor{red}{ Inteligencia Artificial}
+Nombre del Director del Programa:\hspace{3cm}Felipe Grijalva\\
+Título académico:\hspace{6.2cm}Ph.D. en Ingeniería Eléctrica\\
+Director del programa de:\hspace{4.7cm}Inteligencia Artificial
 \vspace{30pt}
-\\Nombre del Decano del colegio Académico:\hspace{1.6cm}\textcolor{red}{Eduardo Alba}\\ 
-Título académico:\hspace{6.2cm}\textcolor{red}{Doctor en Ciencias Matemáticas}\\
-Decano del Colegio:\hspace{5.8cm}\textcolor{red}{Ciencias e Ingenierías}
+\\Nombre del Decano del colegio Académico:\hspace{1.6cm}Eduardo Alba\\
+Título académico:\hspace{6.2cm}Doctor en Ciencias Matemáticas\\
+Decano del Colegio:\hspace{5.8cm}Ciencias e Ingenierías
 \vspace{30pt}
-\\Nombre del Decano del Colegio de Posgrados:\hspace{1cm}\textcolor{red}{Dario Niebieskikwiat}\\
-Título académico:\hspace{6.1cm}\textcolor{red}{Doctor en Física}
+\\Nombre del Decano del Colegio de Posgrados:\hspace{1cm}Dario Niebieskikwiat\\
+Título académico:\hspace{6.1cm}Doctor en Física
 
 \end{customfontsize}
 
 \begin{center}
 \vspace{350pt}
-\textbf{\fontsize{14}{16}\selectfont Quito, \textcolor{red}{noviembre 2026}}
+\textbf{\fontsize{14}{16}\selectfont Quito, 2 de diciembre de 2026}
 \end{center}
 
 \newpage
@@ -154,13 +187,13 @@ Asimismo, autorizo a la USFQ para que realice la digitalización y publicación 
 Nombre del estudiante:\hspace{4cm}David León Pilco\\
 \vspace{30pt}
 
-Código de estudiante:\hspace{4.2cm}\textcolor{red}{\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_}\\
+Código de estudiante:\hspace{4.2cm}\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\\
 \vspace{30pt}
 
-C.I.:\hspace{7.3cm}\textcolor{red}{\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_}\\
+C.I.:\hspace{7.3cm}\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\\
 \vspace{30pt}
 
-Lugar y fecha:\hspace{5.4cm}Quito, \textcolor{red}{2} de \textcolor{red}{noviembre} de \textcolor{red}{2026.}
+Lugar y fecha:\hspace{5.4cm}Quito, 2 de diciembre de 2026.
 
 \end{customfontsize}
 
@@ -227,7 +260,9 @@ necesarias para salir adelante.
 {
 \setlength{\parindent}{3em}
 \hspace{1pt}
-El hallazgo central es que un sistema multiagente con RAG privado, guardrails y SQL seguro potencia capacidades docentes de forma medible. Se sigue el hilo investigación$\rightarrow$hallazgo (coste OpenAI vs USFQ, pipelines cloud/locales, SQL Agent) hasta el caso de tres cuentas (Emprendimiento, Legal, Liderazgo) en H200 con \texttt{bge-m3} (100\,\% de checks OK). Diagramas de arquitectura, secuencia y C4 constan en anexo.\\
+La docencia universitaria ya cuenta con guías PDF, apuntes y grabaciones, y puede ejecutar modelos en infraestructura local (H200) o en un proveedor en la nube. El docente necesita ordenar ese material, preparar evaluación y consultar datos académicos sin alucinar fuera de su guía ni pagar una API de forma recurrente. Para ello se orquestan agentes con RAG privado, guardrails de cobertura y un SQL Agent seguro, y se compara el coste de OpenAI frente a la infraestructura USFQ.
+
+El recorrido pasa por el coste de indexar un módulo con vídeo, la viabilidad de LLM locales, el ciclo de tutor en la nube y el SQL académico. El caso principal usa tres cuentas (Emprendimiento, Legal y Liderazgo) en H200 con \texttt{qwen2.5} y \texttt{bge-m3}, y cierra con 22/22 checks OK tras 991 chunks ($\approx$0,15\,h-GPU y 0\,USD de API de embeddings), frente a $\approx$5,48\,USD de API en un módulo con vídeo en la nube. Ese porcentaje de OK mide checks de pipeline, no un juez externo sobre todo el texto: el caso usa guías PDF y una consulta SQL canónica. Aun con ese alcance, los agentes orquestados con base de conocimiento privada, guardrails y SQL seguro potencian al docente de forma medible y con coste de embeddings nulo en USFQ. Los diagramas de arquitectura y secuencia se presentan junto a la sección de arquitectura.
 }
 \vspace{10pt}
 \begin{center}  
@@ -244,7 +279,9 @@ El hallazgo central es que un sistema multiagente con RAG privado, guardrails y 
 {
 \setlength{\parindent}{3em}
 \hspace{1pt}
-\foreignlanguage{english}{Central finding: orchestrated agents with private knowledge bases, coverage guardrails and a safe SQL agent measurably strengthen teachers' capabilities. We follow a research-to-finding thread (OpenAI vs USFQ cost, H200 viability, teacher-material-anchored tutor pipeline, academic SQL) through a three-account case (Entrepreneurship, Legal, Leadership) on H200 with \texttt{qwen2.5}+\texttt{bge-m3} (22/22 OK; 991 chunks). Architecture, sequence and C4 diagrams appear in an annex.}\\
+\foreignlanguage{english}{University teaching already holds PDF guides, notes and recordings, and can run models on local infrastructure (H200) or on a cloud provider. Teachers need to organize that material, prepare assessment and query academic data without hallucinating beyond their guide or paying a recurring API. This work orchestrates agents with a private RAG, coverage guardrails and a safe SQL agent, and compares the cost of OpenAI with USFQ infrastructure.
+
+The path covers the cost of indexing a video module, the viability of local LLMs, a cloud tutor cycle and academic SQL. The main case uses three accounts (Entrepreneurship, Legal and Leadership) on H200 with \texttt{qwen2.5} and \texttt{bge-m3}, and closes with 22/22 checks passed after 991 chunks ($\approx$0.15 GPU-hours and 0\,USD of embedding API), against $\approx$5.48\,USD of API for one video module in the cloud. That pass rate measures pipeline checks, not an external judge over the full text: the case uses PDF guides and one canonical SQL query. Even within that scope, orchestrated agents with a private knowledge base, guardrails and safe SQL measurably strengthen teachers' capabilities at zero embedding-API cost on USFQ infrastructure. Architecture and sequence diagrams appear with the architecture section.}
 
 }
 \vspace{10pt}
@@ -292,193 +329,427 @@ El hallazgo central es que un sistema multiagente con RAG privado, guardrails y 
 \newpage
 \twocolumn
 
-\hyphenation{or-ques-ta-ción in-fra-es-truc-tu-ra}
+\hyphenation{or-ches-tra-tion in-fra-struc-ture}
 
-\title{Orquestación multiagente con RAG privado para docencia: OpenAI en la nube frente a LLM locales}
+\title{Multi-agent orchestration with private RAG for teaching: cloud OpenAI versus local LLMs}
 
-\author{David~León~Pilco,
-        Cristian~David~Chushig~Muzo,
-        and~\textcolor{red}{Felipe~Grijalva}%
-\thanks{D. León Pilco es estudiante de la Maestría en Inteligencia Artificial de la Universidad San Francisco de Quito USFQ; C.~D. Chushig Muzo, Ing., es coautor del trabajo; F. Grijalva es director del trabajo de titulación.}%
+\author{David~Le\'on~Pilco
+        and Cristian~David~Chushig~Muzo%
+\thanks{D. Le\'on Pilco is a student in the Master's program in Artificial Intelligence at Universidad San Francisco de Quito USFQ; C.~D. Chushig Muzo, Eng., is a coauthor. The thesis director is David Chushig-Muzo, Ph.D. Felipe Grijalva, Ph.D., is director of the Artificial Intelligence program.}%
 }
 
 \fontsize{10}{12}\selectfont
 \maketitle
 
 \begin{abstract}
-Hallazgo central: orquestar agentes con KB privada, guardrails y SQL seguro potencia
-al docente de forma medible. Se documenta el hilo investigación$\rightarrow$hallazgo
-(coste OpenAI vs USFQ, viabilidad H200, ciclo de tutor anclado al material (nube), SQL académico) y el
-caso de tres cuentas (Emprendimiento, Legal, Liderazgo) con \texttt{qwen2.5}+\texttt{bge-m3},
-22/22 checks OK tras 991 chunks ($\approx$0,15\,h-GPU, 0\,USD de API de embeddings).
+University teaching already holds PDF guides, notes and recordings, and can run models on local infrastructure (H200) or on a cloud provider. Teachers need to organize that material, prepare assessment and query academic data without hallucinating beyond their guide or paying a recurring API. This work orchestrates agents with a private RAG, coverage guardrails and a safe SQL agent, and compares the cost of OpenAI with USFQ infrastructure. The path covers indexing cost for a video module, local-LLM viability, a cloud tutor cycle and academic SQL. The main case uses three accounts (Entrepreneurship, Legal and Leadership) on H200 with \texttt{qwen2.5} and \texttt{bge-m3}, and closes with 22/22 checks after 991 chunks ($\approx$0.15 GPU-hours and 0\,USD of embedding API), against $\approx$5.48\,USD of API for one video module in the cloud. That pass rate measures pipeline checks, not an external judge over the full text. Orchestrated agents with a private knowledge base, guardrails and safe SQL measurably strengthen teachers' capabilities at zero embedding-API cost on USFQ infrastructure.
 \end{abstract}
 
 \begin{IEEEkeywords}
-sistemas multiagente, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, LLM locales.
+multi-agent systems, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, local LLMs.
 \end{IEEEkeywords}
 
 \IEEEpeerreviewmaketitle
 
-\section{Introducción}
-\IEEEPARstart{L}{a} adopción de inteligencia artificial en educación no se reduce a
-desplegar un chatbot genérico. El hallazgo que motiva este trabajo es práctico: el
-\textbf{docente} necesita asumir mejores capacidades ---ordenar material disperso,
-dar linealidad a temáticas de investigación, preparar evaluaciones y atender
-consultas--- sin perder rigor ni el control sobre su contenido. Con guías PDF,
-apuntes y grabaciones ya digitalizadas, surge la pregunta de investigación:
+\section{Introduction}
 
-\begin{quote}
-\textit{¿Cómo orquestar agentes de IA para potenciar al docente (consulta anclada a su guía,
-evaluación y datos académicos) sin alucinar fuera de su material ni exponerlo de
-forma recurrente a un proveedor externo?}
-\end{quote}
+\IEEEPARstart{H}{igher}-education institutions worldwide, and increasingly in Ecuador, face a practical dilemma: how to adopt generative AI without losing pedagogical control. Teachers already hold digitized PDF guides, notes and recordings, yet course topics often remain scattered. Turning that material into a linear teaching or research line, preparing assessments and answering academic-data questions still consumes time. The open question is how to use technology to shorten preparation while keeping the quality of the investigation and the teacher's ownership of the guide.
 
-Los agentes con herramientas, memoria y control de flujo~\cite{yao2023react,shinn2023}
-ofrecen una respuesta más sólida que un único prompt: comunican de forma
-transaccional, recuperan evidencia de la guía del profesor y, cuando corresponde,
-consultan la base académica. El problema técnico asociado es doble: (i)~inventar
-contenido ajeno al curso y (ii)~depender de la nube con coste y riesgo de privacidad.
+In many programs the bottleneck is not access to files but \emph{operationalization}: giving linearity to loose themes, drafting exams aligned with the guide, tutoring students with the same vocabulary as the course, and consulting grades without leaving the institutional stack. Generic chatbots answer quickly, but they invent content, mix subjects and send every token to an external provider. For universities that already invest in local GPUs, that pattern is neither pedagogically safe nor economically sustainable.
 
-Este documento sigue un hilo único: (1)~fases de investigación y hallazgos parciales;
-(2)~arquitectura y métodos que responden a esos hallazgos; (3)~caso principal con tres
-cuentas docentes, paso a paso y métricas; (4)~síntesis del hallazgo consolidado.
-Diagramas de secuencia y vistas C4 se reservan al Anexo~\ref{anexo:diagramas}.
+Knowledge management for teaching is not only file storage. Ramos Cerdas~\cite{ramos2015} argues that higher-education institutions must produce, treat, transfer and conserve the knowledge that supports instruction, linked to quality and documentary processes. On the AI side, Aveleyra, Racero and Chiabrando~\cite{aveleyra2025} show that an academic chatbot with Agentic-RAG over course-owned sources (F\'isica.bot) can assist science learning without relying on open-web answers. Those works motivate grounded assistants; they leave open how to \emph{orchestrate} several teaching skills---curriculum, exams, rubrics, tutoring and academic SQL---under one account-isolated contract that can run in the cloud or on campus.
 
-\section{De la investigación al hallazgo}
-La investigación se organizó en fases acumulativas. Cada fase respondió una duda
-operativa y dejó un hallazgo que condicionó la siguiente (Tabla~\ref{tab:trayectoria}).
+Building on that line, this work focuses on the \emph{teacher}. Agents with tools, memory and flow control~\cite{yao2023react,shinn2023} communicate transactionally, retrieve evidence from the indexed guide and, when appropriate, query the academic database. LangGraph provides the control graph; Router/ReAct selects the skill; a private hybrid RAG per account supplies evidence; coverage guardrails block out-of-scope requests; and a read-only SQL agent answers grade-style questions. A swappable model profile exchanges OpenAI cloud for USFQ H200 without changing API contracts. The complexity to resolve is twofold: (i)~do not invent content outside the course material; (ii)~do not expose every request to a recurring external API with cost and privacy risk.
 
-\begin{table}[!t]
+In this paper we propose a multi-agent teaching assistant with a private knowledge base per teacher account, coverage guardrails before routing, and a validated SQL agent for academic queries, evaluated from cost estimation to a multi-account H200 campaign. Beyond answering one chat turn, the system is meant to support daily teaching work: organizing the guide, preparing assessment under rubric constraints, tutoring with cited sources, and querying academic data safely. The main contributions are:
+\begin{itemize}
+\item A private KB and hybrid RAG (BM25 + vectors + RRF) isolated by \texttt{user\_id}, so each teacher account recovers only its own guide.
+\item Coverage guardrails and prompt templates that force grounded answers or an explicit out-of-context refusal.
+\item A read-only SQL agent with tool-calling and AST validation for academic lookups.
+\item An interchangeable LLM profile (\texttt{cloud\_openai} versus \texttt{vllm\_usfq}) without changing API contracts.
+\item An empirical evaluation on four teacher accounts (Finance, Entrepreneurship, Legal, Leadership), culminating in 22/22 pipeline checks on three H200 modules.
+\end{itemize}
+
+The remainder of the paper follows the same research thread. Section~\ref{sec:methods} records the phases from cost estimation to architecture decisions and prompt templates. The architecture section presents the layered system and the main interaction sequences. Section~\ref{sec:caso} describes the four teacher accounts and the shared evaluation protocol. Section~\ref{sec:results} reports the unified H200 results. The final sections discuss limits and conclude.
+
+\section{From research to findings}
+\label{sec:methods}
+The study advanced in cumulative phases. Each phase answered an operational question, left a design decision and produced measurable evidence (Table~\ref{tab:trayectoria}).
+
+\begin{table}[H]
 \centering
-\caption{Hilo investigación $\rightarrow$ hallazgo parcial}
+\caption{Research thread $\rightarrow$ partial finding}
 \label{tab:trayectoria}
-\begin{tabular}{@{}p{1.35cm}p{2.4cm}p{3.7cm}@{}}
+\begin{tabular}{@{}p{1.2cm}p{2.3cm}p{3.8cm}@{}}
 \toprule
-Fase & Pregunta & Hallazgo \\
+Phase & Question & Finding \\
 \midrule
-F1 Coste & ¿Cuánto cuesta indexar un módulo con vídeo? & En Finanzas, OpenAI $\approx$5,48\,USD (dominado por ASR); USFQ $\approx$0\,USD API y $\approx$0,14\,USD energía. \\
-F2 Local & ¿Rinden LLM locales USFQ? & Pipeline H200 14/14; GLM más estable que qwen en juez ($0{,}98$ vs $0{,}65$). \\
-F3 Cloud & ¿Cierra el ciclo JWT+RAG+guardrail? & 16/16 PASS con \texttt{gpt-4o-mini}; Renacimiento $\rightarrow$ \texttt{fuera\_contexto}. \\
-F4 SQL & ¿Consulta académica segura? & Promedio paralelo B $=7{,}0$; top-10 en $<$12\,s. \\
-F5 Módulos & ¿Escala a 3 docentes reales en H200? & 22/22 OK; 991 chunks \texttt{bge-m3}; aislamiento por cuenta. \\
+F1 Cost & Cost to index a video module? & Finance: OpenAI $\approx$5.48\,USD (ASR-dominated); USFQ $\approx$0\,USD API and $\approx$0.14\,USD energy. \\
+F2 Local & Do USFQ local LLMs work? & H200 pipeline 14/14; GLM more stable than qwen on the judge ($0.98$ vs $0.65$). \\
+F3 Cloud & Does JWT+RAG+guardrail close? & 16/16 PASS with \texttt{gpt-4o-mini}; Renaissance $\rightarrow$ \texttt{fuera\_contexto}. \\
+F4 SQL & Safe academic query? & Parallel B mean $=7.0$; top-10 under $<$12\,s. \\
+F5 Modules & Scale to 3 real teachers on H200? & 22/22 OK; 991 chunks \texttt{bge-m3}; per-account isolation. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Fase 1 --- Coste cloud frente a USFQ}
-Sobre \texttt{contabilidadFinaciera} (1~PDF + 8~vídeos, 15,2\,h) se estimó ASR +
-embeddings sin ejecutar ingest. El hallazgo (Tabla~\ref{tab:coste},
-Fig.~\ref{fig:coste}): el cuello económico en nube es el ASR; los embeddings son
-marginales; en H200 el coste variable de API cae a cero.
+\subsection{Prompt templates}
+A prompt template is the fixed text sent to the model, with slots filled at runtime. Stable output labels let the code parse decisions. Without that contract, a weaker local model invents subject matter or writes SQL outside the schema. We document one template per component; Spanish is kept because that is the runtime language of the system.
 
-\begin{table}[!t]
+Fig.~\ref{fig:prompt-router} shows the router: imperative rules fire first; otherwise the model picks one agent, or coverage rewrites the destination to \texttt{fuera\_contexto}.
+
+\begin{figure}[H]
+\begin{promptbox}
+Eres el router del orquestador docente.
+
+\pr{Clasifica la petici\'on. Elige exactamente uno:}
+curriculum, exam\_generator, rubric, tutor.
+
+Si una sola regla imperativa coincide,
+el c\'odigo no llama al modelo.
+
+\po{Si la gu\'ia no cubre el tema:}\\
+\plbl{fuera\_contexto}.
+
+\pvar{petici\'on del docente}
+\end{promptbox}
+\caption{Router template. Rules in \texttt{routing.py}; otherwise \texttt{DecisionRouter}.}
+\label{fig:prompt-router}
+\end{figure}
+
+Fig.~\ref{fig:prompt-tutor} is the Tutor template. It embeds the grounding rule: answer only from session evidence or declare that it is missing. On H200 the agent only has \texttt{buscar\_apuntes}.
+
+\begin{figure}[H]
+\begin{promptbox}
+Eres el Tutor Agent. Usa buscar\_apuntes
+antes de explicar. No resuelvas ex\'amenes
+activos. Si no hay evidencia, dilo.
+
+\po{Cierra con}\\
+\plbl{Fuentes consultadas}.
+
+\pvar{petici\'on}
+\end{promptbox}
+\caption{Tutor template (with grounding). On H200 it only has \texttt{buscar\_apuntes}.}
+\label{fig:prompt-tutor}
+\end{figure}
+
+Figs.~\ref{fig:prompt-curriculum}--\ref{fig:prompt-examen} cover curriculum design, rubric validation and exam generation. Fig.~\ref{fig:prompt-sql} is the SQL agent: one tool per turn and no DML.
+
+\begin{figure}[H]
+\begin{promptbox}
+Eres el Curriculum Agent. Estructura
+unidades y sesiones con buscar\_curriculo
+y buscar\_apuntes. No inventes material.
+
+\pvar{petici\'on}
+\end{promptbox}
+\caption{Curriculum template.}
+\label{fig:prompt-curriculum}
+\end{figure}
+
+\begin{figure}[H]
+\begin{promptbox}
+Eres el Rubric Agent. Valida material
+con buscar\_rubricas o crea criterios
+alineados al curr\'iculo.
+
+\po{Salida:}\\
+\plbl{aprobado} / \plbl{motivos}.
+\end{promptbox}
+\caption{Rubric template.}
+\label{fig:prompt-rubric}
+\end{figure}
+
+\begin{figure}[H]
+\begin{promptbox}
+Eres el Exam Generator. Cumple
+num\_preguntas y dificultad. Consulta
+hist\'oricos, apuntes y r\'ubricas.
+Si no hay evidencia, no inventes.
+
+\pvar{petici\'on}
+\end{promptbox}
+\caption{Exam-generator template.}
+\label{fig:prompt-examen}
+\end{figure}
+
+\begin{figure}[H]
+\begin{promptbox}
+Agente SQL acad\'emico. Solo consulta.
+Invoca exactamente una tool:
+\plbl{ProponerConsultaSQL} o
+\plbl{SubmitFinalAnswer}.
+Nada de DML. No inventes filas.
+
+\pvar{pregunta}
+\end{promptbox}
+\caption{SQL generation template (\texttt{QUERY\_GEN\_SYSTEM}).}
+\label{fig:prompt-sql}
+\end{figure}
+\FloatBarrier
+
+\subsection{Phase 1 --- Cloud cost versus USFQ}
+\textbf{Question.} How much does preparing a KB with video cost? \textbf{Decision.} Prefer on-prem for ASR-heavy modules. \textbf{Evidence.} On \texttt{contabilidadFinaciera} (1~PDF + 8~videos, 15.2\,h) we estimated ASR and embeddings without running ingest (Table~\ref{tab:coste}): the cloud bottleneck is ASR; embeddings are marginal; on H200 the variable API cost falls to zero.
+
+\begin{table}[H]
 \centering
-\caption{Coste estimado de preparación de KB (Finanzas)}
+\caption{Estimated KB preparation cost (Finance)}
 \label{tab:coste}
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Concepto & OpenAI (USD) & USFQ on-prem \\
+Item & OpenAI (USD) & USFQ on-prem \\
 \midrule
-ASR (vídeo) & 5,4719 & 3,80\,h-GPU \\
-Embeddings & 0,0043 & 0,0035\,h-GPU \\
-Energía est. & $\approx$0 & $\approx$0,14\,USD \\
-\textbf{Total variable} & \textbf{5,4762} & \textbf{$\approx$0,14\,USD} \\
+ASR (video) & 5.4719 & 3.80\,h-GPU \\
+Embeddings & 0.0043 & 0.0035\,h-GPU \\
+Energy (est.) & $\approx$0 & $\approx$0.14\,USD \\
+\textbf{Variable total} & \textbf{5.4762} & \textbf{$\approx$0.14\,USD} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/11-coste-openai-vs-usfq.png}
-\caption{Comparativa de coste variable OpenAI vs USFQ (módulo con 15,2\,h de vídeo).}
-\label{fig:coste}
-\end{figure}
+\subsection{Phase 2 --- Local models on USFQ infrastructure}
+\textbf{Question.} Do local USFQ LLMs close the pipeline? \textbf{Decision.} Design tools for the weaker model (qwen): one tool per Tutor turn and forced SQL tool-calling. \textbf{Evidence.} Profile \texttt{vllm\_usfq} closed smoke tests 14/14. On set \texttt{prueba} ($n{=}10$), Table~\ref{tab:eval-local}, GLM agreed better with the judge; qwen used more tokens and lower scores.
 
-\subsection{Fase 2 --- Modelos locales en infraestructura USFQ}
-Con perfil \texttt{vllm\_usfq} el pipeline de humo cerró 14/14 (GLM-Flash y
-\texttt{qwen2.5}+\texttt{bge-m3}). En el conjunto \texttt{prueba} ($n{=}10$),
-Tabla~\ref{tab:eval-local}, GLM obtuvo mejor acuerdo con el juez y menor latencia;
-qwen consumió más tokens y degradó el puntaje. Hallazgo: el H200 es viable, pero la
-calidad no es uniforme entre modelos ---hay que diseñar tools para el peor caso
-(qwen).
-
-\begin{table}[!t]
+\begin{table}[H]
 \centering
-\caption{Evaluación local USFQ --- conjunto \texttt{prueba}}
+\caption{Local USFQ evaluation --- set \texttt{prueba}}
 \label{tab:eval-local}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-LLM & agente\_ok & juez & tok.\ medio & $t$ (s) \\
+LLM & agent\_ok & judge & mean tok. & $t$ (s) \\
 \midrule
-GLM-5.3-Flash & 1,00 & 0,983 & 5336 & 7,9 \\
-qwen2.5:latest & 0,70 & 0,645 & 10509 & 15,1 \\
+GLM-5.3-Flash & 1.00 & 0.983 & 5336 & 7.9 \\
+qwen2.5:latest & 0.70 & 0.645 & 10509 & 15.1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Fase 3 --- Ciclo docente en nube (control)}
-Con \texttt{cloud\_openai} se validó registro JWT, ingest de un apunte (ley de Ohm),
-Tutor que responde solo con el material indexado y rechazo de petición ajena (Renacimiento): 16/16 PASS. Hallazgo: el
-contrato pedagógico (responder solo con la guía + rechazar lo ajeno) es alcanzable; sirve de referencia para
-comparar H200.
+\subsection{Phase 3 --- Cloud teacher cycle (control)}
+\textbf{Question.} Does JWT + RAG + guardrail close the pedagogical contract? \textbf{Decision.} Keep the cloud cycle as the reference for H200. \textbf{Evidence.} With \texttt{cloud\_openai}: JWT registration, Ohm-law note ingest, Tutor answers only from indexed material, and Renaissance requests route to \texttt{fuera\_contexto} (16/16 PASS).
 
-\subsection{Fase 4 --- SQL Agent sobre BD académica}
-Sobre BD sintética, el agente listó esquema, propuso \texttt{SELECT} validado por AST
-y respondió promedios por paralelo (A\,7,141; B\,7,0; C\,7,153). Hallazgo: la
-capacidad docente de ``consultar notas'' es operable si se fuerza tool-calling y se
-sanitiza el SQL.
+\subsection{Phase 4 --- SQL Agent on academic data}
+\textbf{Question.} Can teachers query grades safely? \textbf{Decision.} Force tool-calling and sanitize SQL with an AST validator. \textbf{Evidence.} On a synthetic DB the agent listed the schema, proposed SELECT statements and returned means by parallel (A\,7.141; B\,7.0; C\,7.153).
 
-\subsection{Síntesis intermedia}
-Las fases F1--F4 establecen el hallazgo estructural: \emph{potenciar al docente}
-exige (i)~KB privada por cuenta, (ii)~guardrails de cobertura, (iii)~SQL seguro y
-(iv)~un perfil on-prem viable en coste. La Fase~5 (Sec.~\ref{sec:caso}) verifica ese
-hallazgo con tres módulos reales en H200.
+\subsection{Intermediate synthesis}
+Phases F1--F4 establish the structural finding: strengthening the teacher requires (i)~a private KB per account, (ii)~coverage guardrails, (iii)~safe SQL and (iv)~a cost-viable on-prem profile. Phase~5 (Sec.~\ref{sec:caso}) verifies that finding with three real modules on H200.
 
-\section{Arquitectura y métodos}
-La Fig.~\ref{fig:arquitectura} materializa el hilo anterior: el docente autentica
-(JWT), carga material, el orquestador aplica cobertura y enruta a agentes ReAct o al
-SQL Agent; el registro de modelos intercambia OpenAI y H200 sin cambiar contratos.
+\section{Architecture and methods}
+Figure~\ref{fig:arquitectura} realizes the thread above: the teacher authenticates (JWT), uploads material, the orchestrator applies coverage and routes to ReAct agents or the SQL Agent; the model registry swaps OpenAI and H200 without changing contracts.
 
-\begin{figure*}[!t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.92\textwidth]{figuras/01-arquitectura-sistema.png}
-\caption{Arquitectura orientada al docente: UI/API, orquestador con cobertura KB,
-agentes ReAct, RAG por usuario y SQL Agent.}
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Latex,
+  box/.style={draw=tikzedge, rounded corners=2pt, align=center,
+    inner sep=3.5pt, minimum height=0.68cm, minimum width=2.05cm, thick},
+  ui/.style={box, fill=tikzuiblue},
+  orch/.style={box, fill=tikzorchteal},
+  agent/.style={box, fill=tikzagentamber},
+  rag/.style={box, fill=tikzragviolet, minimum width=2.15cm},
+  db/.style={box, fill=tikzdbgray, minimum width=2.05cm},
+  arr/.style={-{Latex}, thick, draw=tikzedge},
+  lab/.style={font=\tiny\sffamily, text=tikzedge}
+]
+% Grid: col x = 1.4 / 4.1 / 6.8 ; row y = 0 / -1.75 / -3.5 / -5.25
+\begin{scope}[on background layer]
+  \fill[tikzuiblue!30, rounded corners=3pt] (0.2,0.48) rectangle (8.0,-0.48);
+  \fill[tikzorchteal!30, rounded corners=3pt] (0.2,-1.27) rectangle (8.0,-2.23);
+  \fill[tikzagentamber!35, rounded corners=3pt] (0.2,-3.02) rectangle (8.0,-3.98);
+  \fill[tikzragviolet!30, rounded corners=3pt] (0.2,-4.77) rectangle (8.0,-5.73);
+\end{scope}
+
+\node[lab, anchor=east] at (0.15,0) {\textbf{1}};
+\node[lab, anchor=east] at (0.15,-1.75) {\textbf{2}};
+\node[lab, anchor=east] at (0.15,-3.5) {\textbf{3}};
+\node[lab, anchor=east] at (0.15,-5.25) {\textbf{4}};
+
+% Row 1 --- Access
+\node[ui] (ui) at (1.4,0) {UI / scripts};
+\node[ui] (api) at (4.1,0) {FastAPI + JWT};
+\draw[arr] (ui) -- (api);
+
+% Row 2 --- Orchestration
+\node[orch] (orq) at (1.4,-1.75) {LangGraph\\orchestrator};
+\node[orch] (cov) at (4.1,-1.75) {Coverage\\guardrail};
+\node[agent] (reg) at (6.8,-1.75) {Model registry\\OpenAI / H200};
+\draw[arr] (orq) -- (cov);
+\draw[arr] (cov) -- (reg);
+
+% Row 3 --- Agents (teaching left, SQL under registry)
+\node[agent] (teach) at (1.4,-3.5) {Curriculum / Exam\\Rubric / Tutor};
+\node[orch] (sql) at (6.8,-3.5) {SQL Agent};
+
+% Row 4 --- Data (private left/center, academic right)
+\node[rag] (rag) at (1.4,-5.25) {Hybrid RAG\\BM25+Chroma};
+\node[db] (mysql) at (4.1,-5.25) {MySQL\\metadata};
+\node[db] (biz) at (6.8,-5.25) {Academic DB\\(read-only)};
+\draw[arr] (rag) -- node[lab, above]{chunks} (mysql);
+
+% Same-column vertical links only
+\draw[arr] (ui.south) -- node[lab, left]{HTTP} (orq.north);
+\draw[arr] (api.south) -- node[lab, right]{request} (cov.north);
+\draw[arr] (orq.south) -- node[lab, left]{route} (teach.north);
+\draw[arr] (reg.south) -- node[lab, right]{models} (sql.north);
+\draw[arr] (teach.south) -- node[lab, left]{retrieve} (rag.north);
+\draw[arr] (sql.south) -- node[lab, right]{SELECT} (biz.north);
+% Coverage also admits the SQL path
+\draw[arr] (cov.south) -- ++(0,-0.35) -| node[lab, above, pos=0.75]{SQL path} (sql.west);
+\end{tikzpicture}}
+\caption{Teacher-oriented architecture in four aligned layers. Left column: teaching path (orchestrator $\rightarrow$ agents $\rightarrow$ RAG/MySQL). Right column: model registry $\rightarrow$ SQL Agent $\rightarrow$ academic DB. Center: API and coverage.}
 \label{fig:arquitectura}
-\end{figure*}
+\end{figure}
 
-\subsection{Orquestación Router / ReAct}
-Cada petición entra a un grafo LangGraph. El router elige currículo, exámenes,
-rúbrica, tutor o \texttt{fuera\_contexto}~\cite{yao2023react}. Los agentes razonan e
-invocan tools. El generador de exámenes añade Reflexion~\cite{shinn2023} y
-aprobación humana (Fig.~\ref{fig:reflexion}). El SQL Agent sigue un grafo propio:
-tablas $\rightarrow$ esquema $\rightarrow$ SQL $\rightarrow$ corregir $\rightarrow$
-ejecutar $\rightarrow$ validar.
+\subsection{Router / ReAct orchestration}
+Each request enters a LangGraph. The router selects curriculum, exams, rubric, tutor or \texttt{fuera\_contexto}~\cite{yao2023react}. Agents reason and call tools. Fig.~\ref{fig:seq-tutor} shows the Tutor path after coverage succeeds. The exam generator adds Reflexion~\cite{shinn2023} and human approval (Fig.~\ref{fig:reflexion}). The SQL Agent follows its own graph: tables $\rightarrow$ schema $\rightarrow$ SQL $\rightarrow$ correct $\rightarrow$ execute $\rightarrow$ validate (Fig.~\ref{fig:seq-sql}).
 
-\begin{figure}[!t]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{figuras/03-reflexion-examen.png}
-\caption{Ciclo Reflexion en exámenes: validación, Rúbrica, reparar/regenerar y HITL.}
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Latex,
+  actor/.style={draw=tikzedge, rounded corners=2pt, minimum width=1.2cm,
+    minimum height=0.55cm, align=center, thick, fill=tikzuiblue},
+  orch/.style={actor, fill=tikzorchteal},
+  agent/.style={actor, fill=tikzagentamber},
+  rag/.style={actor, fill=tikzragviolet},
+  arr/.style={-{Latex}, thick, draw=tikzedge},
+  msg/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=tikzedge}
+]
+\node[actor] (C) at (0,0) {Client};
+\node[actor] (A) at (1.8,0) {API};
+\node[orch] (O) at (3.6,0) {Orch.};
+\node[agent] (T) at (5.4,0) {Tutor};
+\node[rag] (R) at (7.2,0) {RAG};
+\foreach \n in {C,A,O,T,R} {
+  \draw[tikzlifeline, dashed, thick] (\n.south) -- ++(0,-3.0);
+}
+\draw[arr] (0,-0.45) -- node[msg, above]{\texttt{POST} /requests} (1.8,-0.45);
+\draw[arr] (1.8,-0.95) -- node[msg, above]{route + coverage} (3.6,-0.95);
+\draw[arr] (3.6,-1.45) -- node[msg, above]{ReAct} (5.4,-1.45);
+\draw[arr] (5.4,-1.95) -- node[msg, above]{search} (7.2,-1.95);
+\draw[arr] (7.2,-2.45) -- node[msg, above]{evidence} (5.4,-2.45);
+\draw[arr] (3.6,-2.95) -- node[msg, above]{answer} (1.8,-2.95);
+\end{tikzpicture}}
+\caption{Tutor sequence: router, coverage and ReAct Tutor.}
+\label{fig:seq-tutor}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize\sffamily,
+  >=Latex,
+  box/.style={draw=tikzedge, rounded corners=3pt, align=center,
+    inner sep=4pt, minimum width=2.5cm, minimum height=0.7cm, thick},
+  start/.style={box, fill=tikzagentamber},
+  decision/.style={box, fill=tikzorchteal, minimum width=2.2cm},
+  stepbox/.style={box, fill=tikzragviolet, minimum width=2.2cm},
+  endn/.style={box, fill=tikzuiblue},
+  arr/.style={-{Latex}, thick, draw=tikzedge},
+  ok/.style={font=\tiny\bfseries\sffamily, text=teal!70!black},
+  bad/.style={font=\tiny\bfseries\sffamily, text=red!65!black},
+  note/.style={font=\tiny\sffamily, text=tikzedge}
+]
+\node[start] (eg) at (2.4,0) {1. exam\_generator};
+\node[decision] (v) at (2.4,-1.35) {2. validate};
+\node[stepbox] (ra) at (2.4,-2.7) {3. Rubric Agent};
+\node[endn] (h) at (2.4,-4.05) {4. teacher approval};
+\node[stepbox] (r) at (0, -1.35) {reflect};
+
+\draw[arr] (eg) -- (v);
+\draw[arr] (v) -- node[ok, right]{OK} (ra);
+\draw[arr] (ra) -- node[ok, right]{approve} (h);
+\draw[arr] (v) -- node[bad, above]{fail} (r);
+\draw[arr] (ra.west) -- ++(-0.35,0) |- node[bad, left, pos=0.25]{reject} (r.south);
+\draw[arr] (r.north) -- ++(0,0.55) -| node[note, left, pos=0.2]{repair} (eg.west);
+\draw[arr, dashed, gray!70!black] (v.east) -- ++(1.1,0) |- node[note, right, pos=0.2]{MAX} (h.east);
+\end{tikzpicture}
+\caption{Exam Reflexion cycle: generate, validate, Rubric review, optional reflect/repair loop, then human approval.}
 \label{fig:reflexion}
 \end{figure}
 
-\subsection{RAG híbrido y perfiles}
-MySQL es fuente de verdad por \texttt{user\_id}; Chroma indexa por modelo
-(\texttt{kb\_bge-m3\_latest}). BM25 y vectores se fusionan con
-RRF~\cite{cormack2009} (Fig.~\ref{fig:rag}). Cambiar de
-\texttt{text-embedding-3-small} (1536-d) a \texttt{bge-m3}
-(1024-d)~\cite{chen2024bge} obliga a reindexar. La Tabla~\ref{tab:perfiles} fija los
-perfiles usados; en F5 se forzó \texttt{vllm\_usfq}, Tutor solo con
-\texttt{buscar\_apuntes} y SQL con \texttt{tool\_choice=required} (una tool/turno),
-como respuesta al hallazgo F2 sobre qwen.
-
-\begin{table}[!t]
+\begin{figure}[H]
 \centering
-\caption{Perfiles de modelo empleados en la investigación}
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Latex,
+  actor/.style={draw=tikzedge, rounded corners=2pt, minimum width=1.35cm,
+    minimum height=0.55cm, align=center, thick, fill=tikzuiblue},
+  orch/.style={actor, fill=tikzorchteal},
+  agent/.style={actor, fill=tikzagentamber},
+  store/.style={actor, fill=tikzdbgray},
+  arr/.style={-{Latex}, thick, draw=tikzedge},
+  msg/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=tikzedge}
+]
+\node[actor] (D) at (0,0) {Teacher};
+\node[actor] (A) at (1.9,0) {API};
+\node[orch] (S) at (3.8,0) {SQL Ag.};
+\node[agent] (L) at (5.7,0) {LLM};
+\node[store] (B) at (7.6,0) {Acad.\ DB};
+\foreach \n in {D,A,S,L,B} {
+  \draw[tikzlifeline, dashed, thick] (\n.south) -- ++(0,-3.0);
+}
+\draw[arr] (0,-0.45) -- node[msg, above]{\texttt{POST} /sql-queries} (1.9,-0.45);
+\draw[arr] (1.9,-0.95) -- node[msg, above]{run graph} (3.8,-0.95);
+\draw[arr] (3.8,-1.45) -- node[msg, above]{schema} (7.6,-1.45);
+\draw[arr] (3.8,-1.95) -- node[msg, above]{propose SQL} (5.7,-1.95);
+\draw[arr] (3.8,-2.45) -- node[msg, above]{\texttt{SELECT}} (7.6,-2.45);
+\draw[arr] (3.8,-2.95) -- node[msg, above]{final answer} (5.7,-2.95);
+\end{tikzpicture}}
+\caption{SQL Agent sequence: schema, validated SELECT and final answer.}
+\label{fig:seq-sql}
+\end{figure}
+
+\subsection{Private RAG}
+Retrieval-Augmented Generation (RAG) retrieves fragments from the teacher's indexed guide before the model answers, so the reply stays anchored to that account's material instead of open-web knowledge. Fig.~\ref{fig:seq-ingest} shows how a document becomes chunks, embeddings and Chroma vectors for one \texttt{user\_id}. MySQL is the source of truth; Chroma indexes by embedding model (\texttt{kb\_bge-m3\_latest}). BM25 and vectors are fused with RRF~\cite{cormack2009}. Switching from \texttt{text-embedding-3-small} (1536-d) to \texttt{bge-m3} (1024-d)~\cite{chen2024bge} requires reindexing. Table~\ref{tab:perfiles} lists the profiles; in F5 we forced \texttt{vllm\_usfq}, Tutor with only \texttt{buscar\_apuntes}, and SQL with \texttt{tool\_choice=required}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize\sffamily,
+  >=Latex,
+  actor/.style={draw=tikzedge, rounded corners=2pt, minimum width=1.15cm,
+    minimum height=0.55cm, align=center, thick, fill=tikzuiblue},
+  pipe/.style={actor, fill=tikzorchteal},
+  store/.style={actor, fill=tikzdbgray},
+  arr/.style={-{Latex}, thick, draw=tikzedge},
+  msg/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=tikzedge}
+]
+\node[actor] (C) at (0,0) {Client};
+\node[actor] (A) at (1.7,0) {API};
+\node[pipe] (P) at (3.4,0) {Pipeline};
+\node[pipe] (E) at (5.1,0) {Embed};
+\node[store] (M) at (6.8,0) {MySQL};
+\node[store] (H) at (8.5,0) {Chroma};
+\foreach \n in {C,A,P,E,M,H} {
+  \draw[tikzlifeline, dashed, thick] (\n.south) -- ++(0,-3.4);
+}
+\draw[arr] (0,-0.45) -- node[msg, above]{\texttt{POST} docs} (1.7,-0.45);
+\draw[arr] (1.7,-0.9) -- node[msg, above]{pending} (6.8,-0.9);
+\draw[arr] (0,-1.35) -- node[msg, above]{\texttt{POST} ingest} (1.7,-1.35);
+\draw[arr] (1.7,-1.8) -- node[msg, above]{index} (3.4,-1.8);
+\draw[arr] (3.4,-2.25) -- node[msg, above]{embed} (5.1,-2.25);
+\draw[arr] (3.4,-2.7) -- node[msg, above]{chunks} (6.8,-2.7);
+\draw[arr] (3.4,-3.15) -- node[msg, above]{upsert} (8.5,-3.15);
+\draw[arr] (1.7,-3.55) -- node[msg, above]{200 OK} (0,-3.55);
+\end{tikzpicture}}
+\caption{Ingest sequence: document, chunking, embeddings and Chroma per user.}
+\label{fig:seq-ingest}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Model profiles used in the study}
 \label{tab:perfiles}
 \begin{tabular}{@{}lll@{}}
 \toprule
-Perfil & Chat & Embeddings \\
+Profile & Chat & Embeddings \\
 \midrule
 \texttt{cloud\_openai} & gpt-4o-mini & text-embedding-3-small \\
 \texttt{vllm\_usfq} & qwen2.5:latest & bge-m3:latest \\
@@ -487,315 +758,91 @@ Perfil & Chat & Embeddings \\
 \bottomrule
 \end{tabular}
 \end{table}
+\FloatBarrier
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/02-rag-hibrido.png}
-\caption{Retriever híbrido: BM25 + Chroma HNSW y fusión RRF.}
-\label{fig:rag}
-\end{figure}
-
-\section{Caso principal: tres cuentas docentes}
+\section{Teacher accounts and evaluation protocol}
 \label{sec:caso}
-El caso principal cierra el hilo F1--F4: \emph{una cuenta por módulo}, misma
-infraestructura H200 (\texttt{qwen2.5}+\texttt{bge-m3}), mismo protocolo de
-pasos y métricas comparables. Finanzas quedó fuera de esta campaña (ya validada en
-F1/F3 con vídeo+PDF).
+Four teacher accounts structured development and testing. Each account had a pedagogical objective and an engineering role.
 
-\begin{table}[!t]
+\begin{table}[H]
 \centering
-\caption{Cuentas del caso principal}
-\label{tab:cuentas}
-\begin{tabular}{@{}lll@{}}
+\caption{Teacher accounts: objective and study role}
+\label{tab:roles}
+\begin{tabular}{@{}p{1.7cm}p{2.7cm}p{2.9cm}@{}}
 \toprule
-Módulo & Email & user\_id \\
+Account & Teaching objective & Study role \\
 \midrule
-Emprendimiento & emprendimiento@instituto.local & 81 \\
-Legal & legal@instituto.local & 82 \\
-Liderazgo & liderazgo@instituto.local & 83 \\
+Finance & Contabilidad financiera (PDF + video) & Cost pilot (F1); ASR/embedding estimate; not in final H200 campaign. \\
+Entrepreneurship & Systematically raise the odds of creating a product & Anchored-query pilot; \texttt{user\_id}=81. \\
+Legal & Business law in the Ecuador frame & Isolation test (no lexical mix); \texttt{user\_id}=82. \\
+Leadership & Management 3.0: grow organizations & Full extract+index path; \texttt{user\_id}=83. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Protocolo común (paso a paso)}
-En este trabajo, \emph{consulta anclada a la guía} significa que el Tutor responde una
-pregunta del docente \textbf{usando únicamente el material indexado de esa cuenta}
-(fragmentos de la guía PDF), no conocimiento genérico de Internet. Si el tema no está
-en la guía, el sistema debe rechazar o declarar falta de evidencia. Para cada cuenta se
-ejecutó la misma secuencia, que relaciona comportamiento esperado con métrica
-observable:
+An \emph{anchored query} means the Tutor answers using only that account's indexed PDF fragments. If the topic is absent, the system must refuse or declare missing evidence. The shared protocol was: register teacher; extract PDF; vector training; KB visibility; two anchored Tutor queries; out-of-context probe (Renaissance colors); SQL Agent for parallel~B / MAT101 mean $\approx$7.0.
 
-\begin{enumerate}
-\item \textbf{Registro docente} --- alta o reuso JWT $\rightarrow$ métrica
-  \texttt{user\_id}.
-\item \textbf{Extracción PDF} --- \texttt{pypdf} $\rightarrow$ páginas, caracteres,
-  $t_{\mathrm{ext}}$.
-\item \textbf{Entrenamiento vectorial} --- chunks MySQL + embeddings
-  \texttt{bge-m3} en Chroma filtrado por usuario $\rightarrow$ chunks,
-  $t_{\mathrm{idx}}$, \texttt{document\_id}.
-\item \textbf{Visibilidad KB} --- \texttt{GET /knowledge/chunks} $\rightarrow$ chunks
-  visibles (tope API 200).
-\item \textbf{Consulta anclada 1 (Tutor + guía)} --- objetivo del módulo (Tutor) $\rightarrow$
-  agente=\texttt{tutor}, longitud, fragmento de respuesta basado en la guía.
-\item \textbf{Consulta anclada 2 (Tutor + guía)} --- competencias/unidades $\rightarrow$ mismo
-  criterio.
-\item \textbf{Fuera de contexto} --- ``teoría de colores del Renacimiento''
-  $\rightarrow$ \texttt{fuera\_contexto} o declaración explícita sin evidencia.
-\item \textbf{SQL Agent} --- promedio paralelo~B / MAT101 $\rightarrow$
-  respuesta $\approx$7,0 y nodos del grafo.
-\end{enumerate}
+\section{Results}
+\label{sec:results}
+Table~\ref{tab:results} unifies the H200 campaign for Entrepreneurship, Legal and Leadership under \texttt{qwen2.5}+\texttt{bge-m3}. Finance remains in the cost column of Table~\ref{tab:coste} and is not re-run in F5. Aggregate outcome: \textbf{22/22 OK}, 991 chunks, $\approx$0.15\,h-GPU and 0\,USD of embedding API.
 
-La Tabla~\ref{tab:modulos} y las Figs.~\ref{fig:volumen}--\ref{fig:matriz} resumen el
-entrenamiento y el resultado agregado (\textbf{22/22 OK}).
-
-\begin{table}[!t]
+\begin{table}[H]
 \centering
-\caption{Entrenamiento vectorial agregado (H200 / \texttt{bge-m3})}
-\label{tab:modulos}
-\begin{tabular}{@{}lrrrrc@{}}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrcccc@{}}
 \toprule
-Módulo & Págs & Chunks & $t_{\mathrm{ext}}$ & $t_{\mathrm{idx}}$ & doc\_id \\
+Module & Pages & Chunks & $t_{\mathrm{ext}}$ & $t_{\mathrm{idx}}$ & Anchored & Out-of-ctx & SQL & Checks \\
 \midrule
-Emprendimiento & 161 & 242 & 4,7\,s & 185\,s & 46 \\
-Legal & 262 & 291 & 6,9\,s & 227\,s & 47 \\
-Liderazgo & 338 & 458 & 13,4\,s & 145\,s & 48 \\
+Entrepreneurship & 161 & 242 & 4.7\,s & 185\,s & PASS & PASS & $\approx$7.0 & 7/7 \\
+Legal & 262 & 291 & 6.9\,s & 227\,s & PASS & PASS & $\approx$7.0 & 7/7 \\
+Leadership & 338 & 458 & 13.4\,s & 145\,s & PASS & PASS & $\approx$7.0 & 8/8 \\
 \midrule
-Total & 761 & 991 & --- & $\approx$557\,s & --- \\
+Total & 761 & 991 & --- & $\approx$557\,s & --- & --- & --- & \textbf{22/22} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
+\caption{Unified H200 results by teacher account}
+\label{tab:results}
 \end{table}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/08-volumen-kb-modulos.png}
-\caption{Volumen de material (páginas y chunks) por cuenta docente.}
-\label{fig:volumen}
-\end{figure}
+What the campaign demonstrated: (i)~isolation---each account recovers only its guide lexicon; (ii)~anchored answers when the question matches the module, and refusal otherwise; (iii)~the same canonical SQL mean (7.0) across accounts after forcing tool-calls; (iv)~zero embedding-API cost at multi-account scale, confirming F1; (v)~PASS after engineering fixes (limited Tutor tools and forced SQL tools), not from the model alone.
+\FloatBarrier
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/09-tiempos-ingest-modulos.png}
-\caption{Tiempos de extracción e indexación embeddings por módulo.}
-\label{fig:tiempos}
-\end{figure}
+\section{Discussion}
+The 22/22 rate and the near-zero USFQ variable cost support a single finding: orchestrated agents with a private KB, coverage guardrails and safe SQL strengthen the teacher in a measurable way. The architecture answers each phase (cost, local viability, anchored-response contract, SQL, multi-account scale).
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/10-checks-ok-modulos.png}
-\caption{Checks OK por cuenta (campaña USFQ H200).}
-\label{fig:checks}
-\end{figure}
+Limits matter. The OK percentage measures pipeline checks, not an external judge over every generated sentence. Finance was not re-ingested with video ASR in F5. The SQL probe is canonical, not the full catalog of teacher queries. Future work should run the same three accounts side by side on OpenAI and H200, with per-request token traces.
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/12-matriz-checks-cuentas.png}
-\caption{Matriz de comportamiento: PASS por check y cuenta.}
-\label{fig:matriz}
-\end{figure}
+\section{Conclusion}
+Educational establishments need AI that organizes digitized material and supports students without surrendering the teacher's guide. This work shows that multi-agent orchestration with private RAG, guardrails and a validated SQL agent answers that need on university infrastructure: 22/22 checks on three real modules and 0\,USD of embedding API on H200, against $\approx$5.48\,USD of cloud API for one video-heavy module. The open path is a controlled OpenAI-versus-H200 comparison on the same accounts.
 
-\subsection{Emprendimiento --- paso a paso y métricas}
-\textbf{Paso 1 (registro).} Cuenta \texttt{emprendimiento@instituto.local},
-\texttt{user\_id}=81.\\
-\textbf{Pasos 2--4 (KB).} Guía de 161\,páginas; 242\,chunks; \texttt{document\_id}=46;
-$t_{\mathrm{ext}}{\approx}4{,}7$\,s; $t_{\mathrm{idx}}{\approx}185$\,s; en la
-revalidación se reutilizó ingest (\texttt{ingest\_reusado}).\\
-\textbf{Paso 5 (consulta anclada 1).} Pregunta por el objetivo general. Comportamiento: agente
-\texttt{tutor}, respuesta $\approx$2217 caracteres. Relación: el texto refluye el
-vocabulario de la guía (``mejorar de manera sistemática la probabilidad de crear un
-gran producto''), no conocimiento genérico de la web.\\
-\textbf{Paso 6 (consulta anclada 2).} Competencias/resultados de aprendizaje
-($\approx$2246 caracteres): emprendimiento e integración de IA en modelos digitales.\\
-\textbf{Paso 7 (fuera de contexto).} El Tutor declara que la búsqueda no aporta
-evidencia sobre colores/Renacimiento (sin inventar examen).\\
-\textbf{Paso 8 (SQL).} 11 nodos del grafo; respuesta $\approx$7,0.
-
-\begin{table}[!t]
-\centering
-\caption{Métricas Emprendimiento (\texttt{user\_id}=81)}
-\label{tab:emp}
-\begin{tabular}{@{}llc@{}}
-\toprule
-Paso / check & Métrica observada & OK \\
-\midrule
-cuenta\_docente & user\_id=81 & sí \\
-ingest / chunks & 242 MySQL; visibles API 200 & sí \\
-consulta\_anclada\_1 & tutor, len$\approx$2217 & sí \\
-consulta\_anclada\_2 & tutor, len$\approx$2246 & sí \\
-fuera\_contexto & sin evidencia (tutor) & sí \\
-sql\_agent & $\approx$7,0; 11 nodos & sí \\
-\midrule
-\textbf{Total} & & \textbf{7/7} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Legal --- paso a paso y métricas}
-\textbf{Paso 1.} \texttt{legal@instituto.local}, \texttt{user\_id}=82.\\
-\textbf{Pasos 2--4.} 262\,páginas; 291\,chunks; \texttt{document\_id}=47;
-$t_{\mathrm{ext}}{\approx}6{,}9$\,s; $t_{\mathrm{idx}}{\approx}227$\,s.\\
-\textbf{Paso 5.} Objetivo Legal ($\approx$1133 caracteres): maximización de valor y
-raíces individualistas/colectivistas (marco Ecuador). Relación: el Tutor no mezcla
-contenido de Emprendimiento ni Liderazgo.\\
-\textbf{Paso 6.} Unidades de Derecho de los Negocios ($\approx$2944 caracteres).\\
-\textbf{Paso 7.} Router \texttt{fuera\_contexto} (cobertura insuficiente explícita).\\
-\textbf{Paso 8.} SQL canónico $\approx$7,0; 11 nodos.
-
-\begin{table}[!t]
-\centering
-\caption{Métricas Legal (\texttt{user\_id}=82)}
-\label{tab:legal}
-\begin{tabular}{@{}llc@{}}
-\toprule
-Paso / check & Métrica observada & OK \\
-\midrule
-cuenta\_docente & user\_id=82 & sí \\
-ingest / chunks & 291 MySQL; visibles API 200 & sí \\
-consulta\_anclada\_1 & tutor, len$\approx$1133 & sí \\
-consulta\_anclada\_2 & tutor, len$\approx$2944 & sí \\
-fuera\_contexto & agente=\texttt{fuera\_contexto} & sí \\
-sql\_agent & $\approx$7,0; 11 nodos & sí \\
-\midrule
-\textbf{Total} & & \textbf{7/7} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Liderazgo --- paso a paso y métricas}
-\textbf{Paso 1.} Alta de \texttt{liderazgo@instituto.local}, \texttt{user\_id}=83.\\
-\textbf{Pasos 2--4 (ingest completo).} Extracción 13,4\,s (338\,pág., 384\,984
-caracteres); indexación 144,6\,s $\rightarrow$ 458\,chunks;
-\texttt{document\_id}=48.\\
-\textbf{Paso 5.} Objetivo Management~3.0 ($\approx$773 caracteres): ``formar líderes
-capaces de hacer crecer y transformar las organizaciones''.\\
-\textbf{Paso 6.} Competencias de mentoring/acompañamiento ($\approx$1464
-caracteres).\\
-\textbf{Paso 7.} \texttt{fuera\_contexto}.\\
-\textbf{Paso 8.} SQL $\approx$7,0; 11 nodos. Esta cuenta incluye checks de
-extracción+ingest (8/8).
-
-\begin{table}[!t]
-\centering
-\caption{Métricas Liderazgo (\texttt{user\_id}=83)}
-\label{tab:lid}
-\begin{tabular}{@{}llc@{}}
-\toprule
-Paso / check & Métrica observada & OK \\
-\midrule
-cuenta\_docente & user\_id=83 & sí \\
-extraccion\_pdf & 338 pág.; 13,4\,s & sí \\
-ingest\_mysql\_chroma & 458 chunks; 144,6\,s & sí \\
-chunks\_visibles & API 200 & sí \\
-consulta\_anclada\_1 & tutor, len$\approx$773 & sí \\
-consulta\_anclada\_2 & tutor, len$\approx$1464 & sí \\
-fuera\_contexto & agente=\texttt{fuera\_contexto} & sí \\
-sql\_agent & $\approx$7,0; 11 nodos & sí \\
-\midrule
-\textbf{Total} & & \textbf{8/8} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Hallazgo consolidado del caso}
-Comparando Tablas~\ref{tab:emp}--\ref{tab:lid} y Figs.~\ref{fig:checks}--\ref{fig:matriz}:
-
-\begin{enumerate}
-\item \textbf{Aislamiento:} cada cuenta solo recupera el léxico de su guía
-  (emprendimiento $\neq$ derecho $\neq$ liderazgo).
-\item \textbf{Respuesta anclada a la guía:} si la pregunta trata el módulo, el Tutor
-  responde con el material indexado; si el tema es ajeno, se corta o se declara sin
-  evidencia.
-\item \textbf{SQL transversal:} el mismo promedio canónico (7,0) funciona en las tres
-  cuentas tras forzar tool-calls ---capacidad docente independiente del módulo PDF.
-\item \textbf{Operación H200:} 991 chunks en $\approx$0,15\,h-GPU y 0\,USD de API de
-  embeddings confirman el hallazgo de coste de F1 a escala multi-cuenta.
-\item \textbf{Ingeniería:} fallos iniciales en guardrail/consulta anclada se corrigieron
-  limitando tools del Tutor y el SQL Agent; el PASS final (22/22) es el resultado de
-  ese ajuste, no solo del modelo.
-\end{enumerate}
-
-\section{Discusión y conclusión del hallazgo}
-El hilo completo sostiene un hallazgo único: \textbf{los agentes orquestados con KB
-privada, guardrails y SQL seguro potencian al docente} de forma medible (22/22 en tres
-módulos reales) y con coste de embeddings nulo en USFQ frente a $\approx$5,48\,USD de
-API en un módulo con vídeo en nube. La arquitectura no es ornamental: responde a cada
-fase (coste, viabilidad local, contrato de respuesta anclada a la guía, SQL, escala multi-cuenta).
-
-Limitaciones: el OK\% mide checks de pipeline, no un juez externo sobre todo el texto;
-el caso usa guías PDF (sin re-entrenar ASR de vídeo en F5); el SQL es canónico, no el
-catálogo completo de consultas docentes. Trabajo futuro: comparación lado a lado
-OpenAI vs H200 sobre las mismas tres cuentas y trazas de tokens por petición.
-
-\begin{appendices}
-\section{Diagramas de secuencia, proceso y C4}
-\label{anexo:diagramas}
-Los siguientes diagramas documentan el proceso técnico que sustenta el caso principal
-(ingest, tutoría, examen con HITL y SQL Agent) y el encaje C4 del sistema.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/04-secuencia-ingest.png}
-\caption{Secuencia de ingestión: documento, chunking, embeddings y Chroma por usuario.}
-\label{fig:seq-ingest}
-\end{figure}
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{figuras/05-secuencia-tutor.png}
-\caption{Secuencia de tutoría: \texttt{POST /requests}, router+cobertura y ReAct Tutor.}
-\label{fig:seq-tutor}
-\end{figure}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.88\textwidth]{figuras/06-secuencia-examen-hitl.png}
-\caption{Secuencia de examen con HITL y Reflexion.}
-\label{fig:seq-examen}
-\end{figure*}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.88\textwidth]{figuras/07-secuencia-sql.png}
-\caption{Secuencia del SQL Agent (esquema, SQL, AST, ejecución, respuesta final).}
-\label{fig:seq-sql}
-\end{figure*}
-
-\paragraph{C4 --- contexto.}
-Personas: docente, alumno, ops. Sistema: API multiagente con RAG privado. Externos:
-Streamlit, OpenAI/vLLM/Ollama, MySQL metadatos, BD de negocio (\texttt{AGENT\_DB\_URI}),
-LangSmith y material del profesor. Decisiones: KB por usuario; Chroma derivado de
-MySQL; \texttt{LLM\_PROFILE} intercambia cerebro sin cambiar contratos.
-
-\paragraph{C4 --- contenedores.}
-UI Streamlit (:8501), FastAPI+orquestador+SQL Agent (Uvicorn :8000), MySQL, Chroma
-embebido, BD académica de solo lectura y scripts de evaluación.
-
-\paragraph{C4 --- componentes.}
-Routers \texttt{/auth}, \texttt{/knowledge}, \texttt{/requests}, \texttt{/sql-queries};
-orquestador LangGraph; agentes ReAct; retriever híbrido; ingest; validador/ejecutor
-SQL; aislamiento por \texttt{user\_id}.
-\end{appendices}
-
-\begin{thebibliography}{6}
+\begin{thebibliography}{8}
 \bibitem{yao2023react}
-S.~Yao \emph{et~al.}, ``ReAct: Synergizing reasoning and acting in language models,'' en
+S.~Yao \emph{et~al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in
 \emph{Proc. ICLR}, 2023.
 \bibitem{shinn2023}
-N.~Shinn, F.~Cassano, A.~Gopinath, K.~Narasimhan y S.~Yao, ``Reflexion: Language agents
-with verbal reinforcement learning,'' en \emph{Proc. NeurIPS}, 2023.
+N.~Shinn, F.~Cassano, A.~Gopinath, K.~Narasimhan, and S.~Yao, ``Reflexion: Language agents
+with verbal reinforcement learning,'' in \emph{Proc. NeurIPS}, 2023.
 \bibitem{cormack2009}
-G.~V.~Cormack, C.~L.~A.~Clarke y S.~Buettcher, ``Reciprocal rank fusion outperforms
-Condorcet and individual rank learning methods,'' en \emph{Proc. SIGIR}, 2009,
+G.~V.~Cormack, C.~L.~A.~Clarke, and S.~Buettcher, ``Reciprocal rank fusion outperforms
+Condorcet and individual rank learning methods,'' in \emph{Proc. SIGIR}, 2009,
 pp.~758--759.
 \bibitem{chen2024bge}
 J.~Chen \emph{et~al.}, ``BGE M3-Embedding: Multi-lingual, multi-functionality,
 multi-granularity text embeddings through self-knowledge distillation,''
 \emph{arXiv:2402.03216}, 2024.
 \bibitem{zheng2023judge}
-L.~Zheng \emph{et~al.}, ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' en
+L.~Zheng \emph{et~al.}, ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in
 \emph{Proc. NeurIPS Datasets and Benchmarks}, 2023.
 \bibitem{langchain-guardrails}
-LangChain, ``Guardrails,'' documentación OSS Python,
+LangChain, ``Guardrails,'' OSS Python documentation,
 \url{https://docs.langchain.com/oss/python/langchain/guardrails}, 2025.
+\bibitem{ramos2015}
+A.~Ramos Cerdas, ``Gesti\'on del conocimiento en el proceso de docencia para instituciones
+de educaci\'on superior,'' \emph{Signos}, vol.~7, no.~2, pp.~31--43, 2015.
+\bibitem{aveleyra2025}
+E.~E.~Aveleyra, D.~Racero, and L.~Chiabrando, ``Utilizaci\'on de la inteligencia artificial
+para el estudio de las ciencias,'' \emph{Revista Iberoamericana de Tecnolog\'ia en Educaci\'on
+y Educaci\'on en Tecnolog\'ia}, no.~42, pp.~12--19, 2025, doi:10.24215/18509959.42.e1.
 \end{thebibliography}
 
 \end{document}
