@@ -25,17 +25,17 @@ EDGE, RED, WHITE, DARK = "#1A1A1A", "#B41E1E", "#FFFFFF", "#1A1A1A"
 FONT = "Arial"
 
 
-def _box(ax, x, y, w, h, text, facecolor, *, fontsize=17, weight="bold"):
+def _box(ax, x, y, w, h, text, facecolor, *, fontsize=18, weight="bold"):
     ax.add_patch(
         FancyBboxPatch(
             (x, y), w, h,
             boxstyle="round,pad=0.02,rounding_size=0.08",
-            linewidth=2.2, edgecolor=EDGE, facecolor=facecolor,
+            linewidth=2.4, edgecolor=EDGE, facecolor=facecolor,
         )
     )
     ax.text(
         x + w / 2, y + h / 2, text, ha="center", va="center",
-        fontsize=fontsize, fontweight=weight, color=DARK, fontfamily=FONT, linespacing=1.2,
+        fontsize=fontsize, fontweight=weight, color=DARK, fontfamily=FONT, linespacing=1.25,
     )
 
 
@@ -55,20 +55,20 @@ def _arrow(ax, p1, p2, text=None, *, fontsize=14, color=EDGE):
 
 
 def render_architecture(path: Path):
-    fig, ax = plt.subplots(figsize=(26, 7.0), dpi=280)
+    fig, ax = plt.subplots(figsize=(26, 7.0), dpi=400)
     ax.set_xlim(0, 26)
     ax.set_ylim(0, 7.0)
     ax.axis("off")
     ax.set_title(
         "Teaching path  |  Control  |  SQL / models",
-        fontsize=22, fontweight="bold", pad=8, color=DARK, fontfamily=FONT,
+        fontsize=24, fontweight="bold", pad=8, color=DARK, fontfamily=FONT,
     )
 
     ax.add_patch(Rectangle((0.25, 0.35), 11.3, 6.15, facecolor=UI, edgecolor="none", alpha=0.16))
     ax.add_patch(Rectangle((11.7, 0.35), 6.1, 6.15, facecolor=ORCH, edgecolor="none", alpha=0.16))
     ax.add_patch(Rectangle((18.0, 0.35), 7.7, 6.15, facecolor=AGENT, edgecolor="none", alpha=0.12))
     for x, lab in [(5.9, "TEACHING"), (14.75, "CONTROL"), (21.85, "SQL / MODELS")]:
-        ax.text(x, 6.65, lab, ha="center", fontsize=16, fontweight="bold", color=EDGE, fontfamily=FONT)
+        ax.text(x, 6.65, lab, ha="center", fontsize=17, fontweight="bold", color=EDGE, fontfamily=FONT)
 
     bh = 0.85
     y_user, y_api, y_orch, y_agents, y_data, y_mem = 5.55, 4.5, 3.45, 2.2, 1.2, 0.38
@@ -146,7 +146,7 @@ def render_architecture(path: Path):
         ha="center", fontsize=14, style="italic", color=EDGE, fontfamily=FONT,
     )
     fig.tight_layout(pad=0.25)
-    fig.savefig(path, dpi=280, bbox_inches="tight", facecolor=WHITE, pad_inches=0.1)
+    fig.savefig(path, dpi=400, bbox_inches="tight", facecolor=WHITE, pad_inches=0.1)
     plt.close(fig)
     print("wrote", path)
 
@@ -233,32 +233,32 @@ def render_sequence(path: Path, *, kind: str):
         ]
         note = "Clarifications reinjected on next queries"
 
-    fig, ax = plt.subplots(figsize=(12.8, 6.6), dpi=280)
-    W, H = 12.8, 6.6
+    fig, ax = plt.subplots(figsize=(12.8, 8.4), dpi=400)
+    W, H = 12.8, 8.4
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.axis("off")
-    ax.set_title(title, fontsize=20, fontweight="bold", pad=8, fontfamily=FONT)
+    ax.set_title(title, fontsize=22, fontweight="bold", pad=10, fontfamily=FONT)
 
     n_cols = 3
     gap = 0.3
     left = 0.35
     usable = W - left - 0.35
     cw = (usable - 2 * gap) / n_cols
-    col_top, col_bot = 5.65, 0.55
+    col_top, col_bot = 7.35, 0.65
     col_h = col_top - col_bot
 
     centers = []
     for ci, (lab, tint, steps) in enumerate(cols):
         x0 = left + ci * (cw + gap)
         ax.add_patch(Rectangle((x0, col_bot), cw, col_h, facecolor=tint, edgecolor="none", alpha=0.18))
-        ax.text(x0 + cw / 2, col_top + 0.2, lab, ha="center", fontsize=14, fontweight="bold",
+        ax.text(x0 + cw / 2, col_top + 0.22, lab, ha="center", fontsize=15, fontweight="bold",
                 color=EDGE, fontfamily=FONT)
 
         n = len(steps)
-        bh = 1.0 if n <= 2 else 0.9
-        top_y = col_top - 0.18 - bh
-        bot_y = col_bot + 0.22
+        bh = 1.25 if n <= 2 else 1.1
+        top_y = col_top - 0.2 - bh
+        bot_y = col_bot + 0.25
         ys = [top_y] if n == 1 else [top_y - i * (top_y - bot_y) / (n - 1) for i in range(n)]
 
         col_centers = []
@@ -266,7 +266,7 @@ def render_sequence(path: Path, *, kind: str):
             bx = x0 + 0.2
             bw = cw - 0.4
             by = ys[si]
-            _box(ax, bx, by, bw, bh, text, fc, fontsize=15)
+            _box(ax, bx, by, bw, bh, text, fc, fontsize=16)
             col_centers.append((bx + bw / 2, by + bh / 2))
             if si < n - 1:
                 arrow_color = RED if (kind == "tutor" and ci == 1 and si == 0) else EDGE
@@ -308,27 +308,27 @@ def render_sequence(path: Path, *, kind: str):
     ax.text(W / 2, 0.18, note, ha="center", fontsize=13, style="italic", color=EDGE, fontfamily=FONT)
 
     fig.tight_layout(pad=0.25)
-    fig.savefig(path, dpi=280, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
+    fig.savefig(path, dpi=400, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
     plt.close(fig)
     print("wrote", path)
 
 
 def render_results_dual(path: Path):
-    fig, axes = plt.subplots(1, 2, figsize=(18.0, 5.0), dpi=280)
+    fig, axes = plt.subplots(1, 2, figsize=(18.0, 5.0), dpi=400)
     fig.suptitle(
         "OpenAI cloud vs local USFQ H200",
         fontsize=20, fontweight="bold", y=0.98, fontfamily=FONT,
     )
     left = [
-        ("F1 Cost", "ASR + embed ≈ $5.48 API"),
-        ("F3 Cloud", "16/16 PASS · out-of-scope refused"),
-        ("F4 SQL", "Score ≈ 7.0 · top-10 in 11 s"),
+        ("Cost", "ASR + embed ≈ $5.48 API"),
+        ("Cloud cycle", "16/16 PASS · out-of-scope refused"),
+        ("SQL", "Score ≈ 7.0 · top-10 in 11 s"),
         ("Learning", "Chroma SQL clarifications"),
     ]
     right = [
-        ("F2 Local", "14/14 smoke · GLM 0.98 > qwen"),
-        ("F2 Design", "Fewer tools for weaker models"),
-        ("F5 Scale", "991 chunks · 22/22 · $0 embed"),
+        ("Local smoke", "14/14 · GLM judge 0.98 > qwen"),
+        ("Design", "Fewer tools for weaker models"),
+        ("Scale", "991 chunks · 22/22 · $0 embed"),
         ("Learning", "Exam cases → Chroma"),
     ]
     for ax, title, items, color in [
@@ -353,74 +353,48 @@ def render_results_dual(path: Path):
             ax.text(0.55, y - 0.95, body, fontsize=15, color=DARK, va="top", fontfamily=FONT)
             y -= 2.1
     fig.tight_layout(rect=(0, 0, 1, 0.94))
-    fig.savefig(path, dpi=280, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
+    fig.savefig(path, dpi=400, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
     plt.close(fig)
     print("wrote", path)
 
 
 def render_cost_impact(path: Path):
-    """Four teacher accounts: OpenAI vs local H200 pipeline checks (real study tracks)."""
-    fig, ax = plt.subplots(figsize=(8.4, 4.4), dpi=280)
+    """H200 campaign checks by account (paper tab:results) + Finance cost pilot."""
+    fig, ax = plt.subplots(figsize=(8.4, 4.4), dpi=400)
 
-    accounts = ["Finance", "Entrepren.", "Legal", "Leadership"]
-    # OpenAI: Finance agent review on indexed module (revision-implementacion, 9/9).
-    # Emp/Legal/Lead were not re-run on cloud_openai in F5.
-    openai_checks = [9, 0, 0, 0]
-    # Local H200 campaign (evaluacion-modulos): Emp 7/7, Legal 7/7, Lead 8/8.
-    # Finance omitted from F5 (already reviewed with video+PDF on OpenAI track).
-    local_checks = [0, 7, 7, 8]
-    chunks = [1004, 242, 291, 458]  # Finance ≈ dry-run; others measured
+    # Paper: Finance not in F5 H200; Emp 7/7, Legal 7/7, Leadership 8/8 → 22/22
+    accounts = ["Finance\n(cost pilot)", "Entrepren.\n242 ch.", "Legal\n291 ch.", "Leadership\n458 ch."]
+    checks = [0, 7, 7, 8]
+    colors = ["#A84B1A", "#1F6B3A", "#1F6B3A", "#1F6B3A"]
 
     x = list(range(len(accounts)))
-    w = 0.36
-    c_openai, c_local = "#A84B1A", "#1F6B3A"
+    bars = ax.bar(x, checks, width=0.55, color=colors, edgecolor=EDGE, linewidth=1.2)
 
-    bars_o = ax.bar(
-        [i - w / 2 for i in x], openai_checks, width=w,
-        color=c_openai, edgecolor=EDGE, linewidth=1.2, label="OpenAI (gpt-4o-mini)",
-    )
-    bars_l = ax.bar(
-        [i + w / 2 for i in x], local_checks, width=w,
-        color=c_local, edgecolor=EDGE, linewidth=1.2, label="Local H200 (qwen2.5)",
-    )
-
-    for bar, v in zip(bars_o, openai_checks):
+    for bar, v, name in zip(bars, checks, accounts):
         if v:
-            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.15, str(v),
-                    ha="center", fontsize=14, fontweight="bold", fontfamily=FONT, color=c_openai)
+            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.15, f"{v}",
+                    ha="center", fontsize=15, fontweight="bold", fontfamily=FONT, color="#1F6B3A")
         else:
-            ax.text(bar.get_x() + bar.get_width() / 2, 0.25, "—",
-                    ha="center", fontsize=13, fontfamily=FONT, color="#888888")
-    for bar, v in zip(bars_l, local_checks):
-        if v:
-            ax.text(bar.get_x() + bar.get_width() / 2, v + 0.15, str(v),
-                    ha="center", fontsize=14, fontweight="bold", fontfamily=FONT, color=c_local)
-        else:
-            ax.text(bar.get_x() + bar.get_width() / 2, 0.25, "—",
-                    ha="center", fontsize=13, fontfamily=FONT, color="#888888")
+            ax.text(bar.get_x() + bar.get_width() / 2, 0.35, "F1 cost\n≈$5.48",
+                    ha="center", fontsize=11, fontweight="bold", fontfamily=FONT, color="#A84B1A")
 
-    # Chunk labels under account names (KB scale / usage)
     ax.set_xticks(x)
-    ax.set_xticklabels(
-        [f"{a}\n{c} chunks" for a, c in zip(accounts, chunks)],
-        fontsize=12, fontfamily=FONT,
-    )
-    ax.set_ylabel("Pipeline checks OK", fontsize=14, fontweight="bold", fontfamily=FONT)
-    ax.set_title("Four accounts — OpenAI vs local H200", fontsize=16, fontweight="bold", fontfamily=FONT)
-    ax.set_ylim(0, 11)
-    ax.legend(fontsize=11, frameon=False, loc="upper right")
+    ax.set_xticklabels(accounts, fontsize=11, fontfamily=FONT)
+    ax.set_ylabel("Pipeline checks OK (H200)", fontsize=13, fontweight="bold", fontfamily=FONT)
+    ax.set_title("Teacher accounts — paper evaluation", fontsize=15, fontweight="bold", fontfamily=FONT)
+    ax.set_ylim(0, 10)
     for label in ax.get_yticklabels():
         label.set_fontfamily(FONT)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.text(
-        0.5, -0.22,
-        "Finance: OpenAI agent review  ·  Emp/Legal/Lead: H200 campaign 22/22",
-        transform=ax.transAxes, ha="center", fontsize=11, style="italic",
+        0.5, -0.24,
+        "H200 campaign: 22/22 on three modules  ·  Finance: cost estimate only (not re-run in F5)",
+        transform=ax.transAxes, ha="center", fontsize=10, style="italic",
         color=EDGE, fontfamily=FONT,
     )
     fig.tight_layout()
-    fig.savefig(path, dpi=280, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
+    fig.savefig(path, dpi=400, bbox_inches="tight", facecolor=WHITE, pad_inches=0.08)
     plt.close(fig)
     print("wrote", path)
 
