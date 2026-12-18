@@ -50,7 +50,7 @@ from src.orchestrator.reflexion import (
     verificar_examen,
 )
 from src.orchestrator.routing import enrutar_por_reglas
-from src.rag.cobertura import evaluar_cobertura, indices_para_agente
+from src.rag.cobertura import MENSAJE_FUERA_CONTEXTO, evaluar_cobertura, indices_para_agente
 from src.rag.context import iniciar_evidencia, rag_user_id_actual
 
 
@@ -111,7 +111,9 @@ def _extraer_constraints(
         "temas=[] (el orquestador ya habrá bloqueado fuera de contexto).\n"
         "4. Si falta un dato numérico no citado, usa defaults prudentes: "
         "55 min, dificultad media, 10 puntos. Para asignatura/curso sin pista "
-        "clara usa los del material; si tampoco hay, Tecnología / 3º ESO.\n\n"
+        "clara usa los del material; si tampoco hay, déjalos vacíos (\"\"). "
+        "NUNCA uses una asignatura, curso o tema que no aparezca en la petición "
+        "o en el material.\n\n"
         f"Pistas del material: asignatura={pista_asig}; curso={pista_curso}; "
         f"temas≈{pista_temas}\n\n"
         f"Material recuperado:\n{material}\n\n"
@@ -152,7 +154,21 @@ def construir_grafo(checkpointer: Any = None, memory_backend: Any = None):
         try:
             cobertura = evaluar_cobertura(peticion, indices_para_agente(destino))
         except Exception as exc:  # noqa: BLE001
+            # Fail-closed: si no se puede verificar la KB no se genera contenido
+            # (antes seguía con constraints por defecto y podía inventar un tema).
             registrar_evento("guardrail_error", capa="router", error=str(exc)[:300])
+            out["agente_destino"] = "fuera_contexto"
+            out["cobertura_kb"] = {
+                "suficiente": False,
+                "score": 0.0,
+                "motivo": "no se pudo verificar la cobertura de la KB",
+                "fuentes": [],
+            }
+            out["respuesta_final"] = (
+                "No pude verificar que tu petición esté respaldada por tu material "
+                "cargado, así que no generaré contenido. Inténtalo de nuevo en unos "
+                "minutos. No inventaré contenido ajeno a tu documentación."
+            )
             return out, None
 
         out["cobertura_kb"] = {
@@ -254,6 +270,18 @@ def construir_grafo(checkpointer: Any = None, memory_backend: Any = None):
             # El borrador reparado puede seguir citando lo que se consultó al escribirlo
             vistas.extend(reparar["fuentes"])
         texto = ejecutar_agente(agentes["exam_generator"], peticion, "exam_generator")
+        if texto.strip().startswith(MENSAJE_FUERA_CONTEXTO[:40]):
+            # El guardrail descartó la salida (sin evidencia/citas). Estructurar ese
+            # mensaje con un LLM lo convertía en un «examen» inventado (p. ej. sobre
+            # «bases documentales»). Se registra como intento sin preguntas: Reflexion
+            # reintenta o el docente ve el rechazo, nunca un examen fabricado.
+            registrar_evento("examen_descartado_por_guardrail", modo=modo)
+            vacio = ExamenGenerado(texto_completo=texto, preguntas=[])
+            return {
+                "examen": dump_state(vacio),
+                "borrador": texto,
+                "fuentes_vistas": list(vistas),
+            }
         examen, ok = estructurar_salida(
             ExamenGenerado,
             texto,

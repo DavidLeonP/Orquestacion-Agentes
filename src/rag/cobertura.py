@@ -9,6 +9,7 @@ peticiones fuera de contexto en lugar de inventar contenido.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from src.config import (
@@ -41,7 +42,16 @@ _STOP = frozenset(
     "una unas unos usted ustedes va van y ya yo del al por con sin sobre entre "
     "hasta desde hacia durante mediante según segun tras quiero dame hazme haz "
     "genera crea elabora diseña disena prepara redacta propon propón sobre "
-    "examen preguntas pregunta complejas compleja".split()
+    "examen preguntas pregunta complejas compleja "
+    # Palabras de la petición que no nombran un tema (verbos y fórmulas genéricas):
+    # si cuentan como "solape", "resumen de la importancia del X" pasa por casi
+    # cualquier KB aunque X no esté en ella.
+    "resumen resumir resume resumeme importancia importante importantes "
+    "explica explicar explicame describe describir define definir dime dinos "
+    "habla hablame cuentame cuenta ejemplo ejemplos tema temas unidad unidades "
+    "concepto conceptos informacion necesito necesitaria quisiera puedes puedo "
+    "favor basico basica general generales breve corto corta numero minimo "
+    "maximo seria ayuda ayudame ayudar quiero dame hazme elabora".split()
 )
 
 MENSAJE_FUERA_CONTEXTO = (
@@ -69,8 +79,28 @@ class CoberturaKB:
         return MENSAJE_FUERA_CONTEXTO + detalle
 
 
+def _normalizar(token: str) -> str:
+    """Minúsculas, sin tildes y sin plural simple (circuitos → circuito)."""
+    t = unicodedata.normalize("NFKD", token.lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    if len(t) > 4 and t.endswith("es"):
+        return t[:-2]
+    if len(t) > 3 and t.endswith("s"):
+        return t[:-1]
+    return t
+
+
+_STOP_NORM = frozenset(_normalizar(t) for t in _STOP) | _STOP
+
+
 def _palabras_clave(texto: str) -> set[str]:
-    return {t for t in tokenizar(texto) if len(t) > 2 and t not in _STOP}
+    """Términos con contenido temático (sin números, stopwords ni verbos genéricos)."""
+    out: set[str] = set()
+    for t in tokenizar(texto):
+        n = _normalizar(t)
+        if len(n) > 2 and not n.isdigit() and n not in _STOP_NORM and t not in _STOP_NORM:
+            out.add(n)
+    return out
 
 
 def _solapamiento(consulta: str, textos: list[str]) -> float:
@@ -146,6 +176,7 @@ def evaluar_cobertura(
 
     chunks: list[dict] = []
     scores_sem: list[float] = []
+    sim_por_id: dict[str, float] = {}
     kb_vacia = True
     for indice in indices:
         retriever = obtener_retriever(user_id, indice)
@@ -165,6 +196,7 @@ def evaluar_cobertura(
                 continue
             chunks.append(chunk)
             scores_sem.append(float(sim))
+            sim_por_id[cid] = max(float(sim), sim_por_id.get(cid, 0.0))
         # Snippets de respaldo vía híbrido (solo para metadatos / prompt).
         for chunk, _ in retriever.buscar_con_score(consulta, k=k):
             if chunk not in chunks:
@@ -198,9 +230,28 @@ def evaluar_cobertura(
         or score_lex >= max(umbral, UMBRAL_COBERTURA_LEX)
         or (score_sem >= umbral and score_lex >= UMBRAL_COBERTURA_LEX)
     )
+    # Los retrievers devuelven siempre top-k aunque no haya relación; los metadatos
+    # (asignatura, curso, temas), las fuentes y el material del prompt deben salir solo
+    # de fragmentos realmente relevantes. Si no, un índice con otro tema (p. ej. los
+    # exámenes de electricidad) impone su asignatura a una petición de otra materia.
+    claves = _palabras_clave(consulta)
+
+    def _hits(c: dict) -> int:
+        return len(claves & _palabras_clave(c.get("texto", "")))
+
+    relevantes = [
+        # La similitud coseno sola solo basta si es fuerte: con embeddings de OpenAI textos
+        # sin relación ya puntúan ~0.4, por encima del umbral de cobertura.
+        c
+        for c in chunks
+        if _hits(c) > 0 or sim_por_id.get(c.get("id"), 0.0) >= UMBRAL_COBERTURA_SEM_FUERTE
+    ]
+    relevantes.sort(key=lambda c: (_hits(c), sim_por_id.get(c.get("id"), 0.0)), reverse=True)
+    base = relevantes or chunks
+
     fuentes = [
         str((c.get("metadatos") or {}).get("fuente") or "").strip()
-        for c in chunks
+        for c in base
         if (c.get("metadatos") or {}).get("fuente")
     ]
     fuentes = list(dict.fromkeys(f for f in fuentes if f))
@@ -216,7 +267,7 @@ def evaluar_cobertura(
         )
     )
     snippets = []
-    for c in chunks[:3]:
+    for c in base[:3]:
         m = c.get("metadatos") or {}
         fuente = m.get("fuente", "?")
         texto = (c.get("texto") or "").strip().replace("\n", " ")
@@ -227,9 +278,9 @@ def evaluar_cobertura(
         motivo=motivo,
         score=score,
         fuentes=fuentes,
-        asignatura=_meta_frecuente(chunks, "asignatura"),
-        curso=_meta_frecuente(chunks, "curso"),
-        temas_sugeridos=_temas_desde_chunks(chunks),
+        asignatura=_meta_frecuente(base, "asignatura"),
+        curso=_meta_frecuente(base, "curso"),
+        temas_sugeridos=_temas_desde_chunks(base),
         resumen_para_prompt="\n".join(snippets),
     )
     registrar_evento(

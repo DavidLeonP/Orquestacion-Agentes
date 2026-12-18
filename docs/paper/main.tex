@@ -353,27 +353,49 @@ multi-agent systems, RAG, LangGraph, Router/ReAct, Guardrails, SQL Agent, local 
 
 \section{Introduction}
 
-\IEEEPARstart{H}{igher}-education institutions worldwide, and increasingly in Ecuador, face a practical dilemma: how to adopt generative AI without losing pedagogical control. Teachers already hold digitized PDF guides, notes and recordings, yet course topics often remain scattered. Turning that material into a linear teaching or research line, preparing assessments and answering academic-data questions still consumes time. The open question is how to use technology to shorten preparation while keeping the quality of the investigation and the teacher's ownership of the guide.
+\IEEEPARstart{H}{igher}-education institutions worldwide, and increasingly in Ecuador, face a practical dilemma: how to adopt generative AI without losing pedagogical control~\cite{unesco2023,kasneci2023}. Teachers already hold digitized PDF guides, notes and recordings, yet course topics often remain scattered. Turning that material into a linear teaching or research line, preparing assessments and answering academic-data questions still consumes time. The open question is how to use technology to shorten preparation while keeping the quality of the investigation and the teacher's ownership of the guide.
 
-In many programs the bottleneck is not access to files but \emph{operationalization}: giving linearity to loose themes, drafting exams aligned with the guide, tutoring students with the same vocabulary as the course, and consulting grades without leaving the institutional stack. Generic chatbots answer quickly, but they invent content, mix subjects and send every token to an external provider. For universities that already invest in local GPUs, that pattern is neither pedagogically safe nor economically sustainable.
+In many programs the bottleneck is not access to files but \emph{operationalization}: giving linearity to loose themes, drafting exams aligned with the guide, tutoring students with the same vocabulary as the course, and consulting grades without leaving the institutional stack. Generic chatbots answer quickly, but they invent content~\cite{ji2023hallucination}, mix subjects and send every token to an external provider~\cite{kasneci2023}. For universities that already invest in local GPUs, that pattern is neither pedagogically safe nor economically sustainable.
 
 Knowledge management for teaching is not only file storage. Ramos Cerdas~\cite{ramos2015} argues that higher-education institutions must produce, treat, transfer and conserve the knowledge that supports instruction, linked to quality and documentary processes. On the AI side, Aveleyra, Racero and Chiabrando~\cite{aveleyra2025} show that an academic chatbot with Agentic-RAG over course-owned sources (F\'isica.bot) can assist science learning without relying on open-web answers. Those works motivate grounded assistants; they leave open how to \emph{orchestrate} several teaching skills---curriculum, exams, rubrics, tutoring and academic SQL---under one account-isolated contract that can run in the cloud or on campus.
 
 Building on that line, this work focuses on the \emph{teacher}. Agents with tools, memory and flow control~\cite{yao2023react,shinn2023} communicate transactionally, retrieve evidence from the indexed guide and, when appropriate, query the academic database. LangGraph provides the control graph; Router/ReAct selects the skill; a private hybrid RAG per account supplies evidence; coverage guardrails block out-of-scope requests; and a read-only SQL agent answers grade-style questions. A swappable model profile exchanges OpenAI cloud for USFQ H200 without changing API contracts. The complexity to resolve is twofold: (i)~do not invent content outside the course material; (ii)~do not expose every request to a recurring external API with cost and privacy risk.
 
-In this paper we propose a multi-agent teaching assistant with a private knowledge base per teacher account, coverage guardrails before routing, and a validated SQL agent for academic queries, evaluated from cost estimation to a multi-account H200 campaign. Beyond answering one chat turn, the system is meant to support daily teaching work: organizing the guide, preparing assessment under rubric constraints, tutoring with cited sources, and querying academic data safely. The main contributions are:
+In this paper we propose a multi-agent teaching assistant with a private knowledge base per teacher account, coverage guardrails before routing, and a validated SQL agent for academic queries. We evaluate the system across five cumulative phases: indexing cost for a video module, viability of local LLMs on USFQ infrastructure, a cloud tutor cycle with JWT and coverage guardrails, a read-only academic SQL agent, and a multi-account campaign on the USFQ H200. Beyond answering one chat turn, the system is meant to support daily teaching work: organizing the guide, preparing assessment under rubric constraints, tutoring with cited sources, and querying academic data safely. The main contributions are:
 \begin{itemize}
-\item A private KB and hybrid RAG (BM25 + vectors + RRF) isolated by \texttt{user\_id}, so each teacher account recovers only its own guide.
+\item A private knowledge base (KB) and hybrid RAG (BM25 + vectors + RRF) isolated by \texttt{user\_id}, so each teacher account recovers only its own guide.
 \item Coverage guardrails and prompt templates that force grounded answers or an explicit out-of-context refusal.
 \item A read-only SQL agent with tool-calling and AST validation for academic lookups.
 \item An interchangeable LLM profile (\texttt{cloud\_openai} versus \texttt{vllm\_usfq}) without changing API contracts.
 \item An empirical evaluation on four teacher accounts (Finance, Entrepreneurship, Legal, Leadership), culminating in 22/22 pipeline checks on three H200 modules.
 \end{itemize}
 
-The remainder of the paper follows the same research thread. Section~\ref{sec:methods} records the phases from cost estimation to architecture decisions and prompt templates. The architecture section presents the layered system and the main interaction sequences. Section~\ref{sec:caso} describes the four teacher accounts and the shared evaluation protocol. Section~\ref{sec:results} reports the unified H200 results. The final sections discuss limits and conclude.
+The remainder of the paper is organized as follows. Section~\ref{sec:related} reviews teacher-oriented agentic systems in education. Section~\ref{sec:concepts} introduces large language models, agents, retrieval-augmented generation and SQL agents. Section~\ref{sec:findings} records the research phases from cost estimation to design decisions and prompt templates. Section~\ref{sec:architecture} presents the layered system and the main interaction sequences. Section~\ref{sec:caso} describes the four teacher accounts and the shared evaluation protocol. Section~\ref{sec:results} reports quantitative results for phases F1--F5. The final sections discuss limits and conclude; the appendix shows the web application interface.
+
+\section{Related work}
+\label{sec:related}
+Teacher-facing AI assistants have moved from generic chatbots toward systems grounded in course-owned sources. Labadze, Grigolia and Machaidze~\cite{labadze2023} review AI chatbots in education and note that institutional adoption still hinges on pedagogical control, accuracy and privacy. Aveleyra, Racero and Chiabrando~\cite{aveleyra2025} instantiate that requirement with F\'isica.bot: an Agentic-RAG assistant over the instructor's own materials that answers science questions without open-web retrieval. Ramos Cerdas~\cite{ramos2015} frames the same need at the institutional level as knowledge management for teaching---produce, treat, transfer and conserve instructional knowledge---rather than as mere file storage.
+
+Beyond single-turn tutoring, language agents couple reasoning with tool use. ReAct interleaves thoughts and actions so a model can call retrieval or other tools before answering~\cite{yao2023react}; Reflexion adds verbal self-critique to repair failed attempts~\cite{shinn2023}. In educational settings those patterns support curriculum structuring, exam drafting and rubric-aligned validation, provided the agent stays inside the teacher's guide. Multi-agent conversation frameworks such as AutoGen show how specialized roles can collaborate under a shared dialogue state~\cite{wu2023autogen}, which is a useful template for separating curriculum, exam, rubric, tutor and SQL skills.
+
+What remains open is an account-isolated teaching contract that orchestrates those skills together, rejects out-of-scope requests, answers grade-style queries safely, and runs either on a cloud API or on campus GPUs without changing application contracts. This work addresses that gap for the teacher rather than for a generic student chatbot.
+
+\section{Methods}
+\label{sec:concepts}
+
+\subsection{Large Language Models and Agents}
+A large language model (LLM) is a neural sequence model trained to predict the next token given a context window. At inference time the model consumes a prompt (system instructions, user text and optional tool schemas) and emits tokens autoregressively. Tool calling extends that interface: the model may return a structured function call instead of free text, the runtime executes the tool, and the observation is appended to the context for the next step.
+
+An \emph{agent} wraps an LLM in a control loop that reasons, acts and observes until a stopping condition is met. ReAct is the canonical pattern: the model produces a thought, selects an action (for example a retrieval tool), receives an observation and continues~\cite{yao2023react}. Reflexion adds an explicit critique step when validation fails~\cite{shinn2023}. An \emph{agentic system} composes several such agents under a shared state machine or graph. In this work LangGraph is the control graph: a router selects one teaching skill, coverage guardrails may rewrite the destination to an out-of-context refusal, and specialized ReAct agents (curriculum, exam, rubric, tutor) or a separate SQL graph execute the request.
+
+\subsection{Retrieval-Augmented Generation}
+Retrieval-Augmented Generation (RAG) conditions generation on documents retrieved at query time rather than on parametric memory alone~\cite{lewis2020rag}. The pipeline chunks a corpus, embeds each chunk, retrieves the top-$k$ fragments for a query and inserts them into the prompt before the LLM answers. Grounding reduces open-domain hallucination when the corpus is the teacher's own guide; it does not by itself prevent the model from ignoring the evidence, so coverage checks and prompt contracts remain necessary. The system-level hybrid retrieval used here (BM25 + vectors fused with RRF, isolated by \texttt{user\_id}) is detailed in Section~\ref{sec:architecture}.
+
+\subsection{SQL agent}
+A SQL agent translates a natural-language academic question into executable SQL and returns the database answer. Modern text-to-SQL pipelines decompose the task, inspect the schema and often self-correct invalid statements~\cite{pourreza2023dinsql}. In a teaching setting the safety constraint is stricter than accuracy alone: the agent must be read-only. Our design therefore forces tool calling, accepts only \texttt{SELECT} statements validated by an abstract-syntax-tree (AST) checker that rejects DML, and answers from returned rows rather than from invented grade values. The runtime sequence appears in Section~\ref{sec:architecture}.
 
 \section{From research to findings}
-\label{sec:methods}
+\label{sec:findings}
 The study advanced in cumulative phases. Each phase answered an operational question, left a design decision and produced measurable evidence (Table~\ref{tab:trayectoria}).
 
 \begin{table}[H]
@@ -394,7 +416,7 @@ F5 Modules & Scale to 3 real teachers on H200? & 22/22 OK; 991 chunks \texttt{bg
 \end{table}
 
 \subsection{Prompt templates}
-A prompt template is the fixed text sent to the model, with slots filled at runtime. Stable output labels let the code parse decisions. Without that contract, a weaker local model invents subject matter or writes SQL outside the schema. We document one template per component; Spanish is kept because that is the runtime language of the system.
+A prompt template is the fixed text sent to the model, with slots filled at runtime. Stable output labels let the code parse decisions~\cite{willard2023guided}. Without that contract, a weaker local model invents subject matter or writes SQL outside the schema. We document one template per component; Spanish is kept because that is the runtime language of the system.
 
 Fig.~\ref{fig:prompt-router} shows the router: imperative rules fire first; otherwise the model picks one agent, or coverage rewrites the destination to \texttt{fuera\_contexto}.
 
@@ -490,51 +512,22 @@ Nada de DML. No inventes filas.
 \FloatBarrier
 
 \subsection{Phase 1 --- Cloud cost versus USFQ}
-\textbf{Question.} How much does preparing a KB with video cost? \textbf{Decision.} Prefer on-prem for ASR-heavy modules. \textbf{Evidence.} On \texttt{contabilidadFinaciera} (1~PDF + 8~videos, 15.2\,h) we estimated ASR and embeddings without running ingest (Table~\ref{tab:coste}): the cloud bottleneck is ASR; embeddings are marginal; on H200 the variable API cost falls to zero.
-
-\begin{table}[H]
-\centering
-\caption{Estimated KB preparation cost (Finance)}
-\label{tab:coste}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Item & OpenAI (USD) & USFQ on-prem \\
-\midrule
-ASR (video) & 5.4719 & 3.80\,h-GPU \\
-Embeddings & 0.0043 & 0.0035\,h-GPU \\
-Energy (est.) & $\approx$0 & $\approx$0.14\,USD \\
-\textbf{Variable total} & \textbf{5.4762} & \textbf{$\approx$0.14\,USD} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Question.} How much does preparing a KB with video cost? \textbf{Decision.} Prefer on-prem for ASR-heavy modules. \textbf{Evidence.} On \texttt{contabilidadFinaciera} (1~PDF + 8~videos, 15.2\,h) ASR dominates cloud cost while embeddings are marginal; on H200 the variable API cost falls to zero (Table~\ref{tab:coste}, Sec.~\ref{sec:results}).
 
 \subsection{Phase 2 --- Local models on USFQ infrastructure}
-\textbf{Question.} Do local USFQ LLMs close the pipeline? \textbf{Decision.} Design tools for the weaker model (qwen): one tool per Tutor turn and forced SQL tool-calling. \textbf{Evidence.} Profile \texttt{vllm\_usfq} closed smoke tests 14/14. On set \texttt{prueba} ($n{=}10$), Table~\ref{tab:eval-local}, GLM agreed better with the judge; qwen used more tokens and lower scores.
-
-\begin{table}[H]
-\centering
-\caption{Local USFQ evaluation --- set \texttt{prueba}}
-\label{tab:eval-local}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-LLM & agent\_ok & judge & mean tok. & $t$ (s) \\
-\midrule
-GLM-5.3-Flash & 1.00 & 0.983 & 5336 & 7.9 \\
-qwen2.5:latest & 0.70 & 0.645 & 10509 & 15.1 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Question.} Do local USFQ LLMs close the pipeline? \textbf{Decision.} Design tools for the weaker model (qwen): one tool per Tutor turn and forced SQL tool-calling. \textbf{Evidence.} Profile \texttt{vllm\_usfq} closed smoke tests 14/14; on set \texttt{prueba} ($n{=}10$) GLM scored higher on the judge than qwen (Table~\ref{tab:eval-local}, Sec.~\ref{sec:results}).
 
 \subsection{Phase 3 --- Cloud teacher cycle (control)}
-\textbf{Question.} Does JWT + RAG + guardrail close the pedagogical contract? \textbf{Decision.} Keep the cloud cycle as the reference for H200. \textbf{Evidence.} With \texttt{cloud\_openai}: JWT registration, Ohm-law note ingest, Tutor answers only from indexed material, and Renaissance requests route to \texttt{fuera\_contexto} (16/16 PASS).
+\textbf{Question.} Does JWT + RAG + guardrail close the pedagogical contract? \textbf{Decision.} Keep the cloud cycle as the reference for H200. \textbf{Evidence.} With \texttt{cloud\_openai}: JWT registration, Ohm-law note ingest, Tutor answers only from indexed material, and Renaissance requests route to \texttt{fuera\_contexto} (16/16 PASS; Sec.~\ref{sec:results}).
 
 \subsection{Phase 4 --- SQL Agent on academic data}
-\textbf{Question.} Can teachers query grades safely? \textbf{Decision.} Force tool-calling and sanitize SQL with an AST validator. \textbf{Evidence.} On a synthetic DB the agent listed the schema, proposed SELECT statements and returned means by parallel (A\,7.141; B\,7.0; C\,7.153).
+\textbf{Question.} Can teachers query grades safely? \textbf{Decision.} Force tool-calling and sanitize SQL with an AST validator. \textbf{Evidence.} On a synthetic DB the agent listed the schema, proposed SELECT statements and returned means by parallel (A\,7.141; B\,7.0; C\,7.153; Sec.~\ref{sec:results}).
 
 \subsection{Intermediate synthesis}
-Phases F1--F4 establish the structural finding: strengthening the teacher requires (i)~a private KB per account, (ii)~coverage guardrails, (iii)~safe SQL and (iv)~a cost-viable on-prem profile. Phase~5 (Sec.~\ref{sec:caso}) verifies that finding with three real modules on H200.
+Phases F1--F4 establish the structural finding: strengthening the teacher requires (i)~a private KB per account, (ii)~coverage guardrails, (iii)~safe SQL and (iv)~a cost-viable on-prem profile. Phase~5 (Sec.~\ref{sec:caso}) verifies that finding with three real modules on H200; quantitative tables for all phases appear in Section~\ref{sec:results}.
 
-\section{Architecture and methods}
+\section{Architecture}
+\label{sec:architecture}
 Figure~\ref{fig:arquitectura} realizes the thread above: the teacher authenticates (JWT), uploads material, the orchestrator applies coverage and routes to ReAct agents or the SQL Agent; the model registry swaps OpenAI and H200 without changing contracts.
 
 \begin{figure}[H]
@@ -603,7 +596,7 @@ Figure~\ref{fig:arquitectura} realizes the thread above: the teacher authenticat
 \end{figure}
 
 \subsection{Router / ReAct orchestration}
-Each request enters a LangGraph. The router selects curriculum, exams, rubric, tutor or \texttt{fuera\_contexto}~\cite{yao2023react}. Agents reason and call tools. Fig.~\ref{fig:seq-tutor} shows the Tutor path after coverage succeeds. The exam generator adds Reflexion~\cite{shinn2023} and human approval (Fig.~\ref{fig:reflexion}). The SQL Agent follows its own graph: tables $\rightarrow$ schema $\rightarrow$ SQL $\rightarrow$ correct $\rightarrow$ execute $\rightarrow$ validate (Fig.~\ref{fig:seq-sql}).
+Each request enters a LangGraph. The router selects curriculum, exams, rubric, tutor or \texttt{fuera\_contexto}~\cite{yao2023react}. Coverage follows a guardrail pattern before the agent runs~\cite{langchain-guardrails}. Agents reason and call tools. Fig.~\ref{fig:seq-tutor} shows the Tutor path after coverage succeeds. The exam generator adds Reflexion~\cite{shinn2023} and human approval (Fig.~\ref{fig:reflexion}). The SQL Agent follows its own graph: tables $\rightarrow$ schema $\rightarrow$ SQL $\rightarrow$ correct $\rightarrow$ execute $\rightarrow$ validate (Fig.~\ref{fig:seq-sql}).
 
 \begin{figure}[H]
 \centering
@@ -784,7 +777,52 @@ An \emph{anchored query} means the Tutor answers using only that account's index
 
 \section{Results}
 \label{sec:results}
-Table~\ref{tab:results} unifies the H200 campaign for Entrepreneurship, Legal and Leadership under \texttt{qwen2.5}+\texttt{bge-m3}. Finance remains in the cost column of Table~\ref{tab:coste} and is not re-run in F5. Aggregate outcome: \textbf{22/22 OK}, 991 chunks, $\approx$0.15\,h-GPU and 0\,USD of embedding API.
+This section reports the quantitative outcomes of phases F1--F5 summarized in Table~\ref{tab:trayectoria}.
+
+\subsection{F1 --- Indexing cost}
+Table~\ref{tab:coste} estimates KB preparation for the Finance module (1~PDF + 8~videos, 15.2\,h of audio) without running ingest. ASR dominates the OpenAI bill ($\approx$5.47\,USD); embeddings are marginal ($\approx$0.004\,USD). On USFQ infrastructure the variable API cost is 0\,USD and the energy estimate is $\approx$0.14\,USD, so ASR-heavy modules favor on-prem preparation.
+
+\begin{table}[H]
+\centering
+\caption{Estimated KB preparation cost (Finance)}
+\label{tab:coste}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Item & OpenAI (USD) & USFQ on-prem \\
+\midrule
+ASR (video) & 5.4719 & 3.80\,h-GPU \\
+Embeddings & 0.0043 & 0.0035\,h-GPU \\
+Energy (est.) & $\approx$0 & $\approx$0.14\,USD \\
+\textbf{Variable total} & \textbf{5.4762} & \textbf{$\approx$0.14\,USD} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{F2 --- Local models on USFQ}
+Profile \texttt{vllm\_usfq} closed smoke tests 14/14. On the held-out set \texttt{prueba} ($n{=}10$), Table~\ref{tab:eval-local} compares two local chat models under the same judge protocol~\cite{zheng2023judge}: GLM-5.3-Flash reaches mean judge $0.983$ with fewer tokens, while \texttt{qwen2.5:latest} scores $0.645$ and roughly doubles token use. That gap motivated the F5 engineering choice of one Tutor tool per turn and forced SQL tool-calling when deploying qwen on H200.
+
+\begin{table}[H]
+\centering
+\caption{Local USFQ evaluation --- set \texttt{prueba}}
+\label{tab:eval-local}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+LLM & agent\_ok & judge & mean tok. & $t$ (s) \\
+\midrule
+GLM-5.3-Flash & 1.00 & 0.983 & 5336 & 7.9 \\
+qwen2.5:latest & 0.70 & 0.645 & 10509 & 15.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{F3 --- Cloud teacher cycle}
+With \texttt{cloud\_openai} (\texttt{gpt-4o-mini}), the JWT pipeline registered a temporary teacher, ingested an Ohm-law note, answered a grounded Tutor query from that note and routed a Renaissance / color-theory probe to \texttt{fuera\_contexto}. The automated protocol closed \textbf{16/16 PASS}, establishing the cloud cycle as the behavioral reference for the later H200 campaign.
+
+\subsection{F4 --- SQL Agent}
+On the synthetic academic database the read-only SQL agent listed the schema, proposed \texttt{SELECT} statements under AST validation and returned means by parallel: A\,7.141, B\,7.0 and C\,7.153. The top-10 latency stayed under 12\,s. Parallel~B ($7.0$) became the canonical probe reused in F5 across teacher accounts.
+
+\subsection{F5 --- Multi-account H200 campaign}
+Table~\ref{tab:results} unifies Entrepreneurship, Legal and Leadership under \texttt{qwen2.5}+\texttt{bge-m3}. Finance remains in the cost column of Table~\ref{tab:coste} and is not re-run in F5. Aggregate outcome: \textbf{22/22 OK}, 991 chunks, $\approx$0.15\,h-GPU and 0\,USD of embedding API.
 
 \begin{table}[H]
 \centering
@@ -808,14 +846,62 @@ What the campaign demonstrated: (i)~isolation---each account recovers only its g
 \FloatBarrier
 
 \section{Discussion}
-The 22/22 rate and the near-zero USFQ variable cost support a single finding: orchestrated agents with a private KB, coverage guardrails and safe SQL strengthen the teacher in a measurable way. The architecture answers each phase (cost, local viability, anchored-response contract, SQL, multi-account scale).
+\label{sec:discussion}
+The empirical thread converges on one finding: orchestrated agents with a private KB, coverage guardrails and a validated SQL agent strengthen the teacher in a measurable way. Across three real modules the H200 campaign closed 22/22 pipeline checks after indexing 991 chunks at $\approx$0.15\,h-GPU and 0\,USD of embedding API, while the Finance cost model placed a comparable video-heavy preparation near 5.48\,USD of cloud API (ASR-dominated). Per-account isolation held, anchored Tutor answers stayed inside each guide, and the canonical SQL mean (7.0) reproduced under forced tool-calling.
 
-Limits matter. The OK percentage measures pipeline checks, not an external judge over every generated sentence. Finance was not re-ingested with video ASR in F5. The SQL probe is canonical, not the full catalog of teacher queries. Future work should run the same three accounts side by side on OpenAI and H200, with per-request token traces.
+Operational challenges were concentrated on the weaker local model and on media cost, not on the RAG contract itself. On set \texttt{prueba}, qwen's judge score ($0.65$) lagged GLM ($0.98$) and roughly doubled token use, so the Tutor was restricted to one retrieval tool per turn and the SQL agent required \texttt{tool\_choice=required}. Separately, F1 showed that ASR---not embeddings---dominates variable cloud spend; once videos are transcribed on campus, the embedding API line item is negligible.
+
+The evaluation scope must be stated explicitly. The OK percentage counts automated pipeline checks (registration, extract, index, anchored queries, out-of-context refusal, SQL probe), not an external LLM-as-judge score over every generated sentence~\cite{zheng2023judge}. Finance was cost-estimated with video ASR but not re-ingested in F5. The SQL probe is a single canonical aggregate (parallel~B / MAT101), not the full catalog of teacher questions over the academic schema.
+
+Future work for this class of teaching assistants should expand the tool surface through which agents act, not only the prompts they receive. The present study already shows that grounded orchestration can grow beyond tutoring and SQL: with the right course context, agents can support issuance of documents and certificates and produce assessment material under teacher control. The next research step is therefore to design additional tools that the router can invoke as agent decisions, so each specialized skill ends in a concrete institutional action rather than a free-text reply alone. That expansion must come with stronger control and security. Without clear roles and authenticated access boundaries, a richer tool set becomes a channel for data leakage and unauthorized operations; future deployments should harden role separation, permission checks and audit trails before new write-capable tools leave the lab.
 
 \section{Conclusion}
-Educational establishments need AI that organizes digitized material and supports students without surrendering the teacher's guide. This work shows that multi-agent orchestration with private RAG, guardrails and a validated SQL agent answers that need on university infrastructure: 22/22 checks on three real modules and 0\,USD of embedding API on H200, against $\approx$5.48\,USD of cloud API for one video-heavy module. The open path is a controlled OpenAI-versus-H200 comparison on the same accounts.
+Educational establishments need AI that organizes digitized material and supports students without surrendering the teacher's guide. This work shows that multi-agent orchestration with private RAG, guardrails and a validated SQL agent answers that need on university infrastructure: 22/22 checks on three real modules and 0\,USD of embedding API on H200, against $\approx$5.48\,USD of cloud API for one video-heavy module. The open path is a richer, permissioned tool layer for agent actions---documents, certificates and assessment---under the same account-isolated contract.
 
-\begin{thebibliography}{8}
+\clearpage
+\onecolumn
+\appendices
+\section{Web application interface}
+\label{app:ui}
+Figures~\ref{fig:ui-login}--\ref{fig:ui-sql} show the teacher-facing Streamlit UI at the USFQ VPS (\texttt{http://146.190.151.125:8501}), demo teacher account. They exercise the contracts of Section~\ref{sec:results}: JWT login, KB ingest, grounded tutoring, out-of-context refusal and read-only SQL. Captures are cropped to the active panel (sidebar removed) and placed two per row to keep the appendix compact.
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figuras/ui_login.pdf}
+\captionof{figure}{Login: JWT for subsequent API calls.}
+\label{fig:ui-login}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figuras/ui_ingest.pdf}
+\captionof{figure}{Knowledge: Chroma status, documents and upload.}
+\label{fig:ui-ingest}
+\end{minipage}
+
+\vspace{0.8em}
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figuras/ui_tutor.pdf}
+\captionof{figure}{Tutor (Historial \#21) with cited KB sources.}
+\label{fig:ui-tutor}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figuras/ui_fuera_contexto.pdf}
+\captionof{figure}{Request \#70 refused as \texttt{Fuera Contexto}.}
+\label{fig:ui-fuera}
+\end{minipage}
+
+\vspace{0.8em}
+\begin{center}
+\includegraphics[width=0.55\textwidth,height=0.28\textheight,keepaspectratio]{figuras/ui_sql.pdf}
+\captionof{figure}{SQL Agent (Consulta \#21): mean grades by subject, read-only.}
+\label{fig:ui-sql}
+\end{center}
+
+\begin{thebibliography}{20}
 \bibitem{yao2023react}
 S.~Yao \emph{et~al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in
 \emph{Proc. ICLR}, 2023.
@@ -843,6 +929,29 @@ de educaci\'on superior,'' \emph{Signos}, vol.~7, no.~2, pp.~31--43, 2015.
 E.~E.~Aveleyra, D.~Racero, and L.~Chiabrando, ``Utilizaci\'on de la inteligencia artificial
 para el estudio de las ciencias,'' \emph{Revista Iberoamericana de Tecnolog\'ia en Educaci\'on
 y Educaci\'on en Tecnolog\'ia}, no.~42, pp.~12--19, 2025, doi:10.24215/18509959.42.e1.
+\bibitem{unesco2023}
+UNESCO, ``Guidance for generative AI in education and research,'' Paris, France, 2023.
+\bibitem{kasneci2023}
+E.~Kasneci \emph{et~al.}, ``ChatGPT for good? On opportunities and challenges of large
+language models for education,'' \emph{Learn.\ Individ.\ Differ.}, vol.~103, Art.~no.~102274, 2023.
+\bibitem{ji2023hallucination}
+Z.~Ji \emph{et~al.}, ``Survey of hallucination in natural language generation,''
+\emph{ACM Comput.\ Surv.}, vol.~55, no.~12, pp.~1--38, 2023.
+\bibitem{labadze2023}
+L.~Labadze, M.~Grigolia, and L.~Machaidze, ``Role of AI chatbots in education: Systematic
+literature review,'' \emph{Int.\ J.\ Educ.\ Technol.\ High.\ Educ.}, vol.~20, Art.~no.~56, 2023.
+\bibitem{wu2023autogen}
+Q.~Wu \emph{et~al.}, ``AutoGen: Enabling next-gen LLM applications via multi-agent
+conversation,'' \emph{arXiv:2308.08155}, 2023.
+\bibitem{lewis2020rag}
+P.~Lewis \emph{et~al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,''
+in \emph{Proc. NeurIPS}, 2020.
+\bibitem{pourreza2023dinsql}
+M.~Pourreza and D.~Rafiei, ``DIN-SQL: Decomposed in-context learning of text-to-SQL with
+self-correction,'' in \emph{Proc. NeurIPS}, 2023.
+\bibitem{willard2023guided}
+B.~T.~Willard and R.~Louf, ``Efficient guided generation for large language models,''
+\emph{arXiv:2307.09702}, 2023.
 \end{thebibliography}
 
 \end{document}

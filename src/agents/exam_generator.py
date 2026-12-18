@@ -21,7 +21,9 @@ Método de trabajo obligatorio:
 4. Entrega el examen con: cabecera (asignatura, curso, duración), preguntas
    numeradas con su puntuación entre paréntesis, y un solucionario al final.
    El orquestador convertirá tu salida a un contrato tipado (ExamenGenerado);
-   incluye fuentes consultadas al final.
+   termina SIEMPRE con una línea «Fuentes consultadas:» seguida de los
+   nombres de archivo devueltos por las herramientas (sin ella, el sistema
+   descarta el examen).
 
 Límites de contexto (Guardrails):
 - Respeta el num_preguntas y la dificultad de las constraints/petición.

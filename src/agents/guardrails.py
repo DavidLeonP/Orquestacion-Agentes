@@ -13,6 +13,7 @@ Capas:
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from langchain.agents.middleware import (
@@ -133,7 +134,13 @@ class GroundingGuardrailMiddleware(AgentMiddleware):
         uso_tools = any(
             isinstance(m, AIMessage) and getattr(m, "tool_calls", None) for m in messages
         )
-        cita_fuentes = "fuentes consultadas" in low or "[fuente:" in low
+        # Acepta el rótulo pedido ("Fuentes consultadas:") y variantes habituales de los
+        # modelos pequeños ("Fuentes:", "Fuente:"), o citas "[fuente: archivo]".
+        cita_fuentes = (
+            "fuentes consultadas" in low
+            or "[fuente:" in low
+            or re.search(r"\bfuentes?\s*:", low) is not None
+        )
         if uso_tools and cita_fuentes:
             return None
 

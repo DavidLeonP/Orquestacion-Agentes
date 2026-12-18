@@ -17,11 +17,13 @@ T = TypeVar("T", bound=BaseModel)
 class ConstraintsExamen(BaseModel):
     """Restricciones que debe cumplir un examen generado."""
 
-    asignatura: str = Field(default="Tecnología")
-    curso: str = Field(default="3º ESO")
+    # Sin valores "de ejemplo": un default (Tecnología/3º ESO/electricidad) se colaba
+    # en el prompt del Exam Generator y producía exámenes ajenos a la KB del docente.
+    asignatura: str = Field(default="", description="Solo si figura en la petición o el material")
+    curso: str = Field(default="", description="Solo si figura en la petición o el material")
     temas: list[str] = Field(
-        default_factory=lambda: ["electricidad"],
-        description="Temas o unidades a cubrir",
+        default_factory=list,
+        description="Temas o unidades a cubrir (solo los de la petición/material)",
     )
     num_preguntas: int = Field(default=6, ge=1, le=20)
     duracion_minutos: int = Field(default=55, ge=10, le=180)
@@ -46,8 +48,8 @@ class PreguntaExamen(BaseModel):
 class ExamenGenerado(BaseModel):
     """Borrador estructurado del Exam Generator."""
 
-    asignatura: str = "Tecnología"
-    curso: str = "3º ESO"
+    asignatura: str = ""
+    curso: str = ""
     titulo: str = "Examen"
     duracion_minutos: int = Field(default=55, ge=10, le=180)
     puntuacion_total: float = Field(default=10.0)
@@ -196,7 +198,7 @@ def render_examen(examen: ExamenGenerado) -> str:
         return examen.texto_completo
     lineas = [
         f"**{examen.titulo}**",
-        f"{examen.asignatura} — {examen.curso}",
+        " — ".join(x for x in (examen.asignatura, examen.curso) if x),
         f"Duración: {examen.duracion_minutos} min | Total: {examen.puntuacion_total} puntos",
         "",
         "**Preguntas:**",
